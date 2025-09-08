@@ -95,6 +95,11 @@ public class Order extends com.cmq.entity.BaseEntity {
     private String deliveryName;
     
     /**
+     * 用户名（下单用户的真实姓名）
+     */
+    private String username;
+    
+    /**
      * 备注
      */
     private String remark;
