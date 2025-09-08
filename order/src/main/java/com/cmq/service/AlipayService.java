@@ -130,26 +130,81 @@ public class AlipayService {
             String tradeNo = params.get("trade_no");
             // 交易状态
             String tradeStatus = params.get("trade_status");
+            // 通知校验ID
+            String notifyId = params.get("notify_id");
             
-            log.info("支付宝异步通知解析结果 - 订单号: {}, 支付宝交易号: {}, 交易状态: {}", 
-                     outTradeNo, tradeNo, tradeStatus);
+            log.info("支付宝异步通知解析结果 - 订单号: {}, 支付宝交易号: {}, 交易状态: {}, 通知ID: {}", 
+                     outTradeNo, tradeNo, tradeStatus, notifyId);
             
-            if ("TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus)) {
-                // 处理支付成功的逻辑
-                Order order = orderService.getOrderByOrderNo(outTradeNo);
-                if (order != null) {
-                    // 更新订单状态为已支付
-                    orderService.payOrderByAlipay(order.getId(), tradeNo);
-                    log.info("订单支付成功，订单号: {}, 支付宝交易号: {}", outTradeNo, tradeNo);
-                } else {
-                    log.warn("订单不存在，订单号: {}", outTradeNo);
-                }
+            // 根据交易状态处理不同的业务逻辑
+            switch (tradeStatus) {
+                case "TRADE_SUCCESS":
+                case "TRADE_FINISHED":
+                    // 处理支付成功的逻辑
+                    handleTradeSuccess(outTradeNo, tradeNo);
+                    break;
+                case "TRADE_CLOSED":
+                    // 处理交易关闭的逻辑
+                    handleTradeClosed(outTradeNo);
+                    break;
+                case "WAIT_BUYER_PAY":
+                    // 交易创建，等待买家付款，一般不需要特殊处理
+                    log.info("订单等待买家付款，订单号: {}", outTradeNo);
+                    break;
+                default:
+                    log.warn("未知的交易状态: {}, 订单号: {}", tradeStatus, outTradeNo);
+                    break;
             }
             
+            // 返回success告知支付宝服务器已收到通知，避免重复通知
             return "success";
         } catch (Exception e) {
             log.error("处理支付宝异步通知失败", e);
+            // 返回fail告知支付宝服务器通知处理失败，支付宝会重试通知
             return "fail";
+        }
+    }
+    
+    /**
+     * 处理支付成功的业务逻辑
+     * 
+     * @param outTradeNo 商户订单号
+     * @param tradeNo 支付宝交易号
+     */
+    private void handleTradeSuccess(String outTradeNo, String tradeNo) {
+        try {
+            Order order = orderService.getOrderByOrderNo(outTradeNo);
+            if (order != null) {
+                // 更新订单状态为已支付
+                orderService.payOrderByAlipay(order.getId(), tradeNo);
+                log.info("订单支付成功，订单号: {}, 支付宝交易号: {}", outTradeNo, tradeNo);
+            } else {
+                log.warn("订单不存在，订单号: {}", outTradeNo);
+            }
+        } catch (Exception e) {
+            log.error("处理支付成功逻辑时发生异常，订单号: {}", outTradeNo, e);
+            throw new RuntimeException("处理支付成功逻辑时发生异常", e);
+        }
+    }
+    
+    /**
+     * 处理交易关闭的业务逻辑
+     * 
+     * @param outTradeNo 商户订单号
+     */
+    private void handleTradeClosed(String outTradeNo) {
+        try {
+            Order order = orderService.getOrderByOrderNo(outTradeNo);
+            if (order != null) {
+                // 根据业务需求处理交易关闭逻辑
+                // 例如：更新订单状态为已关闭等
+                log.info("订单交易关闭，订单号: {}", outTradeNo);
+            } else {
+                log.warn("订单不存在，订单号: {}", outTradeNo);
+            }
+        } catch (Exception e) {
+            log.error("处理交易关闭逻辑时发生异常，订单号: {}", outTradeNo, e);
+            throw new RuntimeException("处理交易关闭逻辑时发生异常", e);
         }
     }
     
