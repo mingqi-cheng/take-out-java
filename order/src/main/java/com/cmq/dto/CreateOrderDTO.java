@@ -21,9 +21,6 @@ public class CreateOrderDTO {
     @NotNull(message = "用户ID不能为空")
     private Long userId;
     
-    @NotNull(message = "地址ID不能为空")
-    private Long addressId;
-    
     @NotNull(message = "商家ID不能为空")
     private Long merchantId;
     
@@ -39,6 +36,22 @@ public class CreateOrderDTO {
     
     @NotNull(message = "包装费不能为空")
     private BigDecimal packagingFee;
+    
+    // 配送信息 - 从前端传递
+    @NotNull(message = "商家名称不能为空")
+    private String merchantName;
+    
+    @NotNull(message = "配送地址不能为空")
+    private String deliveryAddress;
+    
+    @NotNull(message = "收货人电话不能为空")
+    private String deliveryPhone;
+    
+    @NotNull(message = "收货人姓名不能为空")
+    private String deliveryName;
+    
+    // 用户名（下单用户的真实姓名）
+    private String username;
     
     private String remark; // 备注
     

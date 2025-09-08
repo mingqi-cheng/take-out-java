@@ -48,9 +48,6 @@ public class OrderServiceImpl implements OrderService {
         // 生成订单号
         String orderNo = generateOrderNo();
         
-        // 获取用户地址信息
-        Map<String, String> addressInfo = getUserAddressInfo(createOrderDTO.getUserId(), createOrderDTO.getAddressId());
-        
         // 准备库存扣减数据
         Map<Long, Integer> dishQuantities = new HashMap<>();
         for (CreateOrderDTO.OrderItemDTO itemDTO : createOrderDTO.getItems()) {
@@ -77,11 +74,12 @@ public class OrderServiceImpl implements OrderService {
             order.setDiscountAmount(createOrderDTO.getPackagingFee());
             order.setActualAmount(createOrderDTO.getTotalAmount());
             
-            // 设置配送信息（使用真实数据）
-            order.setMerchantName(addressInfo.get("merchantName"));
-            order.setDeliveryAddress(addressInfo.get("address"));
-            order.setDeliveryPhone(addressInfo.get("phone"));
-            order.setDeliveryName(addressInfo.get("name"));
+            // 设置配送信息（使用前端传递的真实数据）
+            order.setMerchantName(createOrderDTO.getMerchantName());
+            order.setDeliveryAddress(createOrderDTO.getDeliveryAddress());
+            order.setDeliveryPhone(createOrderDTO.getDeliveryPhone());
+            order.setDeliveryName(createOrderDTO.getDeliveryName());
+            order.setUsername(createOrderDTO.getUsername());
             
             orderMapper.insert(order);
             
@@ -278,36 +276,6 @@ public class OrderServiceImpl implements OrderService {
      */
     private String generateOrderNo() {
         return "ORD" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-    }
-    
-    /**
-     * 获取用户地址信息
-     */
-    private Map<String, String> getUserAddressInfo(Long userId, Long addressId) {
-        try {
-            String url = "http://consumer-service/api/users/" + userId + "/address/" + addressId;
-            Map<String, String> addressInfo = restTemplate.getForObject(url, Map.class);
-            
-            // 如果调用失败，返回默认地址信息
-            if (addressInfo == null) {
-                addressInfo = new HashMap<>();
-                addressInfo.put("merchantName", "默认商家");
-                addressInfo.put("address", "默认地址");
-                addressInfo.put("phone", "13800138000");
-                addressInfo.put("name", "默认用户");
-            }
-            
-            return addressInfo;
-        } catch (Exception e) {
-            log.error("获取用户地址信息失败，用户ID: {}, 地址ID: {}", userId, addressId, e);
-            // 返回默认地址信息
-            Map<String, String> defaultAddress = new HashMap<>();
-            defaultAddress.put("merchantName", "默认商家");
-            defaultAddress.put("address", "默认地址");
-            defaultAddress.put("phone", "13800138000");
-            defaultAddress.put("name", "默认用户");
-            return defaultAddress;
-        }
     }
     
     /**
