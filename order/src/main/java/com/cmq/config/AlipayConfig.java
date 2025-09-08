@@ -76,7 +76,14 @@ public class AlipayConfig {
         }
         
         // 使用工具类格式化私钥
-        return AlipayKeyUtils.formatPrivateKey(merchantPrivateKey);
+        String formattedKey = AlipayKeyUtils.formatPrivateKey(merchantPrivateKey);
+        
+        // 验证格式是否正确
+        if (!AlipayKeyUtils.validatePrivateKeyFormat(formattedKey)) {
+            throw new RuntimeException("商户私钥格式不正确，请检查是否为PKCS#8格式");
+        }
+        
+        return formattedKey;
     }
     
     /**
@@ -91,6 +98,13 @@ public class AlipayConfig {
         }
         
         // 使用工具类格式化公钥
-        return AlipayKeyUtils.formatPublicKey(alipayPublicKey);
+        String formattedKey = AlipayKeyUtils.formatPublicKey(alipayPublicKey);
+        
+        // 验证格式是否正确
+        if (!AlipayKeyUtils.validatePublicKeyFormat(formattedKey)) {
+            throw new RuntimeException("支付宝公钥格式不正确");
+        }
+        
+        return formattedKey;
     }
 }

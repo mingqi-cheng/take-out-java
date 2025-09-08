@@ -52,6 +52,19 @@ public class AlipayService {
                      formattedPrivateKey != null ? formattedPrivateKey.length() : 0,
                      formattedPublicKey != null ? formattedPublicKey.length() : 0);
             
+            // 验证密钥格式
+            if (!formattedPrivateKey.startsWith("-----BEGIN PRIVATE KEY-----") || 
+                !formattedPrivateKey.endsWith("-----END PRIVATE KEY-----")) {
+                log.error("商户私钥格式不正确，订单号: {}", order.getOrderNo());
+                throw new AlipayApiException("商户私钥格式不正确，请检查是否为PKCS#8格式");
+            }
+            
+            if (!formattedPublicKey.startsWith("-----BEGIN PUBLIC KEY-----") || 
+                !formattedPublicKey.endsWith("-----END PUBLIC KEY-----")) {
+                log.error("支付宝公钥格式不正确，订单号: {}", order.getOrderNo());
+                throw new AlipayApiException("支付宝公钥格式不正确");
+            }
+            
             // 创建AlipayClient
             AlipayClient alipayClient = new DefaultAlipayClient(
                     alipayConfig.getGatewayUrl(),

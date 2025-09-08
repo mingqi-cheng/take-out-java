@@ -256,6 +256,15 @@ alipay:
 openssl pkcs8 -topk8 -inform PEM -in private_key_pkcs1.pem -outform PEM -nocrypt -out private_key_pkcs8.pem
 ```
 
+### 6.5 SDK版本要求
+
+当前系统使用支付宝SDK版本为 **4.35.79.ALL**，该版本对PKCS#8格式的私钥有更好的支持。
+
+如果遇到签名异常问题，请检查：
+1. 私钥是否为PKCS#8格式
+2. 私钥内容是否完整且无多余字符
+3. 私钥是否正确配置在application.yml中
+
 ## 7. 注意事项
 
 1. **内网穿透**: 支付宝异步通知需要公网可访问的地址，本地开发时需要使用内网穿透工具（如ngrok）

@@ -37,17 +37,33 @@ public class AlipayKeyUtils {
                 return formattedKey;
             }
             
-            // 移除所有换行符和空格
-            formattedKey = formattedKey.replaceAll("\\s", "");
+            // 检查是否是PKCS#1格式的私钥
+            if (formattedKey.startsWith("-----BEGIN RSA PRIVATE KEY-----")) {
+                log.warn("检测到PKCS#1格式的私钥，请转换为PKCS#8格式");
+                throw new RuntimeException("私钥格式为PKCS#1，请转换为PKCS#8格式");
+            }
+            
+            // 移除所有换行符、空格和制表符，但保留关键标识
+            formattedKey = formattedKey.replaceAll("\\s+", "");
+            
+            // 检查是否包含BEGIN PRIVATE KEY标识
+            if (!formattedKey.contains("-----BEGINPRIVATEKEY-----")) {
+                log.error("私钥不包含正确的标识");
+                throw new RuntimeException("私钥格式不正确，缺少BEGIN PRIVATE KEY标识");
+            }
+            
+            // 提取私钥内容（去除标识）
+            String keyContent = formattedKey.replace("-----BEGINPRIVATEKEY-----", "")
+                                           .replace("-----ENDPRIVATEKEY-----", "");
             
             // 添加标准格式标识
             StringBuilder sb = new StringBuilder();
             sb.append("-----BEGIN PRIVATE KEY-----\n");
             
             // 每64个字符添加一个换行符
-            for (int i = 0; i < formattedKey.length(); i += 64) {
-                int end = Math.min(i + 64, formattedKey.length());
-                sb.append(formattedKey.substring(i, end)).append("\n");
+            for (int i = 0; i < keyContent.length(); i += 64) {
+                int end = Math.min(i + 64, keyContent.length());
+                sb.append(keyContent.substring(i, end)).append("\n");
             }
             
             sb.append("-----END PRIVATE KEY-----");
@@ -56,7 +72,7 @@ public class AlipayKeyUtils {
             return sb.toString();
         } catch (Exception e) {
             log.error("格式化私钥时发生异常", e);
-            return privateKey;
+            throw new RuntimeException("私钥格式化失败: " + e.getMessage(), e);
         }
     }
     
@@ -86,17 +102,27 @@ public class AlipayKeyUtils {
                 return formattedKey;
             }
             
-            // 移除所有换行符和空格
-            formattedKey = formattedKey.replaceAll("\\s", "");
+            // 移除所有换行符、空格和制表符，但保留关键标识
+            formattedKey = formattedKey.replaceAll("\\s+", "");
+            
+            // 检查是否包含BEGIN PUBLIC KEY标识
+            if (!formattedKey.contains("-----BEGINPUBLICKEY-----")) {
+                log.error("公钥不包含正确的标识");
+                throw new RuntimeException("公钥格式不正确，缺少BEGIN PUBLIC KEY标识");
+            }
+            
+            // 提取公钥内容（去除标识）
+            String keyContent = formattedKey.replace("-----BEGINPUBLICKEY-----", "")
+                                           .replace("-----ENDPUBLICKEY-----", "");
             
             // 添加标准格式标识
             StringBuilder sb = new StringBuilder();
             sb.append("-----BEGIN PUBLIC KEY-----\n");
             
             // 每64个字符添加一个换行符
-            for (int i = 0; i < formattedKey.length(); i += 64) {
-                int end = Math.min(i + 64, formattedKey.length());
-                sb.append(formattedKey.substring(i, end)).append("\n");
+            for (int i = 0; i < keyContent.length(); i += 64) {
+                int end = Math.min(i + 64, keyContent.length());
+                sb.append(keyContent.substring(i, end)).append("\n");
             }
             
             sb.append("-----END PUBLIC KEY-----");
@@ -105,7 +131,7 @@ public class AlipayKeyUtils {
             return sb.toString();
         } catch (Exception e) {
             log.error("格式化公钥时发生异常", e);
-            return publicKey;
+            throw new RuntimeException("公钥格式化失败: " + e.getMessage(), e);
         }
     }
     
