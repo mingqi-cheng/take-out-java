@@ -244,22 +244,22 @@ public class AlipayService {
                 return false;
             }
             
-            // 商户订单号
+            // 从同步返回参数中获取订单号和交易号
             String outTradeNo = params.get("out_trade_no");
-            // 支付宝交易号
             String tradeNo = params.get("trade_no");
-            // 交易状态
-            String tradeStatus = params.get("trade_status");
             
-            log.info("支付宝同步返回解析结果 - 订单号: {}, 支付宝交易号: {}, 交易状态: {}", 
-                     outTradeNo, tradeNo, tradeStatus);
-            
-            if ("TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus)) {
+            // 同步返回中可能没有trade_status参数，我们通过trade_no是否存在来判断支付是否成功
+            // 如果trade_no存在，说明支付成功
+            if (tradeNo != null && !tradeNo.isEmpty()) {
                 log.info("订单支付成功，订单号: {}, 支付宝交易号: {}", outTradeNo, tradeNo);
+                
+                // 处理支付成功的逻辑
+                handleTradeSuccess(outTradeNo, tradeNo);
                 return true;
+            } else {
+                log.warn("订单支付未完成，订单号: {}", outTradeNo);
+                return false;
             }
-            
-            return false;
         } catch (Exception e) {
             log.error("处理支付宝同步返回失败", e);
             return false;
