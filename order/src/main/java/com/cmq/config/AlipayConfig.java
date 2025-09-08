@@ -1,10 +1,8 @@
 package com.cmq.config;
 
-import com.cmq.utils.AlipayKeyUtils;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 /**
  * 支付宝配置类
@@ -65,46 +63,20 @@ public class AlipayConfig {
     private String returnUrl;
     
     /**
-     * 获取格式化后的商户私钥
-     * 确保私钥格式正确，去除多余的换行符和空格
+     * 获取商户私钥
      * 
-     * @return 格式化后的商户私钥
+     * @return 商户私钥
      */
-    public String getFormattedMerchantPrivateKey() {
-        if (!StringUtils.hasText(merchantPrivateKey)) {
-            return merchantPrivateKey;
-        }
-        
-        // 使用工具类格式化私钥
-        String formattedKey = AlipayKeyUtils.formatPrivateKey(merchantPrivateKey);
-        
-        // 验证格式是否正确
-        if (!AlipayKeyUtils.validatePrivateKeyFormat(formattedKey)) {
-            throw new RuntimeException("商户私钥格式不正确，请检查是否为PKCS#8格式");
-        }
-        
-        return formattedKey;
+    public String getMerchantPrivateKey() {
+        return merchantPrivateKey;
     }
     
     /**
-     * 获取格式化后的支付宝公钥
-     * 确保公钥格式正确，去除多余的换行符和空格
+     * 获取支付宝公钥
      * 
-     * @return 格式化后的支付宝公钥
+     * @return 支付宝公钥
      */
-    public String getFormattedAlipayPublicKey() {
-        if (!StringUtils.hasText(alipayPublicKey)) {
-            return alipayPublicKey;
-        }
-        
-        // 使用工具类格式化公钥
-        String formattedKey = AlipayKeyUtils.formatPublicKey(alipayPublicKey);
-        
-        // 验证格式是否正确
-        if (!AlipayKeyUtils.validatePublicKeyFormat(formattedKey)) {
-            throw new RuntimeException("支付宝公钥格式不正确");
-        }
-        
-        return formattedKey;
+    public String getAlipayPublicKey() {
+        return alipayPublicKey;
     }
 }

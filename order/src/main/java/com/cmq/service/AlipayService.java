@@ -42,37 +42,14 @@ public class AlipayService {
         log.info("开始生成支付宝支付页面，订单号: {}", order.getOrderNo());
         
         try {
-            // 获取格式化后的密钥
-            String formattedPrivateKey = alipayConfig.getFormattedMerchantPrivateKey();
-            String formattedPublicKey = alipayConfig.getFormattedAlipayPublicKey();
-            
-            log.debug("支付宝配置信息 - AppId: {}, GatewayUrl: {}, SignType: {}", 
-                     alipayConfig.getAppId(), alipayConfig.getGatewayUrl(), alipayConfig.getSignType());
-            log.debug("私钥长度: {}, 公钥长度: {}", 
-                     formattedPrivateKey != null ? formattedPrivateKey.length() : 0,
-                     formattedPublicKey != null ? formattedPublicKey.length() : 0);
-            
-            // 验证密钥格式
-            if (!formattedPrivateKey.startsWith("-----BEGIN PRIVATE KEY-----") || 
-                !formattedPrivateKey.endsWith("-----END PRIVATE KEY-----")) {
-                log.error("商户私钥格式不正确，订单号: {}", order.getOrderNo());
-                throw new AlipayApiException("商户私钥格式不正确，请检查是否为PKCS#8格式");
-            }
-            
-            if (!formattedPublicKey.startsWith("-----BEGIN PUBLIC KEY-----") || 
-                !formattedPublicKey.endsWith("-----END PUBLIC KEY-----")) {
-                log.error("支付宝公钥格式不正确，订单号: {}", order.getOrderNo());
-                throw new AlipayApiException("支付宝公钥格式不正确");
-            }
-            
             // 创建AlipayClient
             AlipayClient alipayClient = new DefaultAlipayClient(
                     alipayConfig.getGatewayUrl(),
                     alipayConfig.getAppId(),
-                    formattedPrivateKey, // 使用格式化后的私钥
+                    alipayConfig.getMerchantPrivateKey(),
                     "json",
                     alipayConfig.getCharset(),
-                    formattedPublicKey, // 使用格式化后的公钥
+                    alipayConfig.getAlipayPublicKey(),
                     alipayConfig.getSignType());
             
             // 创建API对应的request
@@ -138,7 +115,7 @@ public class AlipayService {
             
             // 验证签名
             boolean verifyResult = AlipaySignature.rsaCheckV1(params,
-                    alipayConfig.getFormattedAlipayPublicKey(), // 使用格式化后的公钥
+                    alipayConfig.getAlipayPublicKey(),
                     alipayConfig.getCharset(),
                     alipayConfig.getSignType());
             
@@ -203,7 +180,7 @@ public class AlipayService {
             
             // 验证签名
             boolean verifyResult = AlipaySignature.rsaCheckV1(params,
-                    alipayConfig.getFormattedAlipayPublicKey(), // 使用格式化后的公钥
+                    alipayConfig.getAlipayPublicKey(),
                     alipayConfig.getCharset(),
                     alipayConfig.getSignType());
             
@@ -245,18 +222,14 @@ public class AlipayService {
         log.info("开始查询订单支付状态，订单号: {}", orderNo);
         
         try {
-            // 获取格式化后的密钥
-            String formattedPrivateKey = alipayConfig.getFormattedMerchantPrivateKey();
-            String formattedPublicKey = alipayConfig.getFormattedAlipayPublicKey();
-            
             // 创建AlipayClient
             AlipayClient alipayClient = new DefaultAlipayClient(
                     alipayConfig.getGatewayUrl(),
                     alipayConfig.getAppId(),
-                    formattedPrivateKey, // 使用格式化后的私钥
+                    alipayConfig.getMerchantPrivateKey(),
                     "json",
                     alipayConfig.getCharset(),
-                    formattedPublicKey, // 使用格式化后的公钥
+                    alipayConfig.getAlipayPublicKey(),
                     alipayConfig.getSignType());
             
             // 创建API对应的request
