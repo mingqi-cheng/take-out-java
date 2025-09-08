@@ -50,7 +50,7 @@ public class AlipayConfig {
     /**
      * 支付宝网关地址
      */
-    private String gatewayUrl = "https://openapi.alipaydev.com/gateway.do";
+    private String gatewayUrl;
 
     /**
      * 异步通知地址

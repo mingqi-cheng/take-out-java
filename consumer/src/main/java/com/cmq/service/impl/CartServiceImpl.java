@@ -1,124 +1,104 @@
 package com.cmq.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.cmq.dto.CartItemDTO;
 import com.cmq.entity.CartItem;
+import com.cmq.mapper.CartItemMapper;
 import com.cmq.service.CartService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 购物车服务实现类
- * 
- * 注意：在实际生产环境中，购物车数据应该存储在Redis或数据库中
- * 这里使用内存存储仅用于演示目的
  */
 @Service
+@RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
     
-    // 使用内存存储购物车数据（仅用于演示）
-    private final ConcurrentHashMap<Long, List<CartItem>> userCarts = new ConcurrentHashMap<>();
-    private final AtomicLong idGenerator = new AtomicLong(1);
+    private final CartItemMapper cartItemMapper;
     
     @Override
+    @Transactional
     public CartItem addItemToCart(Long userId, CartItemDTO cartItemDTO) {
-        // 获取用户的购物车，如果不存在则创建一个新的
-        List<CartItem> cart = userCarts.computeIfAbsent(userId, k -> new ArrayList<>());
-        
         // 检查商品是否已存在于购物车中
-        for (CartItem item : cart) {
-            if (item.getDishId().equals(cartItemDTO.getDishId())) {
-                // 如果已存在，更新数量和小计
-                int newQuantity = item.getQuantity() + cartItemDTO.getQuantity();
-                item.setQuantity(newQuantity);
-                item.setSubtotal(item.getPrice().multiply(BigDecimal.valueOf(newQuantity)));
-                item.setUpdatedAt(LocalDateTime.now());
-                return item;
-            }
+        CartItem existingItem = cartItemMapper.findByUserIdAndDishId(userId, cartItemDTO.getDishId());
+        
+        if (existingItem != null) {
+            // 如果已存在，更新数量和小计
+            int newQuantity = existingItem.getQuantity() + cartItemDTO.getQuantity();
+            existingItem.setQuantity(newQuantity);
+            existingItem.setSubtotal(existingItem.getPrice().multiply(BigDecimal.valueOf(newQuantity)));
+            existingItem.setUpdatedAt(LocalDateTime.now());
+            cartItemMapper.updateById(existingItem);
+            return existingItem;
+        } else {
+            // 如果不存在，创建新的购物车项
+            CartItem newItem = new CartItem();
+            newItem.setUserId(userId);
+            newItem.setDishId(cartItemDTO.getDishId());
+            newItem.setDishName(cartItemDTO.getDishName());
+            newItem.setDishImage(cartItemDTO.getDishImage());
+            newItem.setQuantity(cartItemDTO.getQuantity());
+            newItem.setPrice(cartItemDTO.getPrice());
+            newItem.setSubtotal(cartItemDTO.getPrice().multiply(BigDecimal.valueOf(cartItemDTO.getQuantity())));
+            newItem.setCreatedAt(LocalDateTime.now());
+            newItem.setUpdatedAt(LocalDateTime.now());
+            
+            // TODO: 需要从菜品服务获取merchantId
+            // newItem.setMerchantId(merchantId);
+            
+            cartItemMapper.insert(newItem);
+            return newItem;
         }
-        
-        // 如果不存在，创建新的购物车项
-        CartItem newItem = new CartItem();
-        newItem.setId(idGenerator.getAndIncrement());
-        newItem.setUserId(userId);
-        newItem.setDishId(cartItemDTO.getDishId());
-        newItem.setDishName(cartItemDTO.getDishName());
-        newItem.setDishImage(cartItemDTO.getDishImage());
-        newItem.setQuantity(cartItemDTO.getQuantity());
-        newItem.setPrice(cartItemDTO.getPrice());
-        newItem.setSubtotal(cartItemDTO.getPrice().multiply(BigDecimal.valueOf(cartItemDTO.getQuantity())));
-        newItem.setCreatedAt(LocalDateTime.now());
-        newItem.setUpdatedAt(LocalDateTime.now());
-        
-        cart.add(newItem);
-        return newItem;
     }
     
     @Override
+    @Transactional
     public CartItem updateItemQuantity(Long userId, Long dishId, Integer quantity) {
-        List<CartItem> cart = userCarts.get(userId);
-        if (cart == null) {
-            throw new RuntimeException("购物车为空");
+        CartItem item = cartItemMapper.findByUserIdAndDishId(userId, dishId);
+        if (item == null) {
+            throw new RuntimeException("购物车中未找到该商品");
         }
         
-        for (CartItem item : cart) {
-            if (item.getDishId().equals(dishId)) {
-                if (quantity <= 0) {
-                    // 如果数量小于等于0，从购物车中移除
-                    cart.remove(item);
-                    return null;
-                } else {
-                    // 更新数量和小计
-                    item.setQuantity(quantity);
-                    item.setSubtotal(item.getPrice().multiply(BigDecimal.valueOf(quantity)));
-                    item.setUpdatedAt(LocalDateTime.now());
-                    return item;
-                }
-            }
+        if (quantity <= 0) {
+            // 如果数量小于等于0，从购物车中移除
+            cartItemMapper.deleteByUserIdAndDishId(userId, dishId);
+            return null;
+        } else {
+            // 更新数量和小计
+            item.setQuantity(quantity);
+            item.setSubtotal(item.getPrice().multiply(BigDecimal.valueOf(quantity)));
+            item.setUpdatedAt(LocalDateTime.now());
+            cartItemMapper.updateById(item);
+            return item;
         }
-        
-        throw new RuntimeException("购物车中未找到该商品");
     }
     
     @Override
+    @Transactional
     public void removeItemFromCart(Long userId, Long dishId) {
-        List<CartItem> cart = userCarts.get(userId);
-        if (cart == null) {
-            return;
-        }
-        
-        cart.removeIf(item -> item.getDishId().equals(dishId));
+        cartItemMapper.deleteByUserIdAndDishId(userId, dishId);
     }
     
     @Override
+    @Transactional
     public void clearCart(Long userId) {
-        List<CartItem> cart = userCarts.get(userId);
-        if (cart != null) {
-            cart.clear();
-        }
+        cartItemMapper.deleteByUserId(userId);
     }
     
     @Override
     public List<CartItem> getCartItems(Long userId) {
-        List<CartItem> cart = userCarts.get(userId);
-        if (cart == null) {
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(cart);
+        return cartItemMapper.findByUserId(userId);
     }
     
     @Override
     public Integer getCartItemCount(Long userId) {
-        List<CartItem> cart = userCarts.get(userId);
-        if (cart == null) {
-            return 0;
-        }
-        
-        return cart.stream().mapToInt(CartItem::getQuantity).sum();
+        Integer count = cartItemMapper.countByUserId(userId);
+        return count != null ? count : 0;
     }
 }

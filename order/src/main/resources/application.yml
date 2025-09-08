@@ -62,50 +62,13 @@ rocketmq:
 alipay:
   # 沙箱环境配置
   app-id: 9021000152622926
-  merchant-private-key: |
-    -----BEGIN PRIVATE KEY-----
-    MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCk1SMWlgzh4Zup
-    FYMqPJX+STD61oJa3r5+a8f3oJLozOL26hWAqydupzfcqUlnTnh5tIcoiFEMCVmE
-    V4cjA20omcEx8YnBcfdGashEwbuIXV0dgBtpZ1f5PkIc1SndMMSaVtlDOqFkLoR8
-    sm1ilfVGAjzhxC6Sxn5WNTHeDQc6GidB4t0fRxQuNkzRdyKAZtkisCUBkhpdIahk
-    OjKsXUflfUotBuevD2ux2w43xKEododJA+pttKWtD3wXXEUOqKJAmN5rXprdwyeP
-    cZOlRgGEoe+VQKh0bv71bqHhb3fl8xgYErgPKjT49vZOH3+BC1y3NC70s5YVWUKq
-    /eU6kEntAgMBAAECggEBAIE0HJP4vFJW0PhBx5XU9dHkN0N336gxD2rzO0TMljtr
-    VsErDf3Uq00eQDh0bfhPVzo3GvbXm4fu0D9fiKsWZXs8wmZOqad7mNOWojLbFQ+3
-    92RHZbVCb4AMoDAPmwgp0QIV76m2DIoFuI4yInHzj9X3rRde+w7MDn2ups8isTaF
-    wCaHyQkD3Ir0d5nGMW8I4n2IW9CJ6Db9SR091/rDDodTj8vooTEl7ti+lKfkjviH
-    M/LfH/3/y5OPw9mAYKBZFh7je4QFGKNqxgjO2u8OIOh8ZrjTqV6YtMdkqLQNvj0j
-    ITLQ/xnuS5rOIrRBJvzxHzk2sRYrcLkxv0BaJq5rOEECgYEA9sAY8nlaT4A3NqCo
-    hmY6nP7qiKzSBPo1qqB2/4EUbXzrazDq3P6xWn+WiatJV/f6QUDcBLQqoZKMFagb
-    tArcphooFHJiVnTrpgstPdgxc4ou5lo85tbEjY3QsWZ9Mb4SKpNOmeNfyt0fZ3JT
-    MJ6eLkx2aCYM8oIkz3aosJGjM1ECgYEAqwLtgUGSEDz9IqrzPcvLAIWSL4jxQWt8
-    WT8cWdygifH+0Qn9tSLCgHOOtT5muvBmC6BlowgpoAVjGx6qTDYD+cIeHPFnFlDf
-    81GU7qk4QWvCZmNklPqKTGhm8pMfl1rtIWAtZERucGHek7mym5Z8DQMIecFZBMwR
-    T2YFFo677d0CgYA2WESmUrfjPpfqfiPfxfAu164MABQZaIodVE4hI+q92n93EkUH
-    +0hQaD1dgM4cg88oRAKxPoUNJNuZgXbohmPmaWheaHrkE8g6v8dtEYqCqfJ+ZW14
-    YeDUVGGcULhOFlCl89+h4QQeB+l8vR85XBX2mHyTn53GY4d78eRhTxIkoQKBgQCId
-    zuka/jtMF4obhbRd3E1p2FywWsUc3u1lGFBbIhHzG81zS1CgMyJyK1XAMbl4rTsD
-    kFNClR9OA9QMvZe/rPJeRiirBlBe6Ra/P1GPo9/1Ug6gJJhOFVoh9+vL6yEEbEtc
-    xyF6P3gfJkrdYKMGlg/4e2/i4VICLi/jX/98kURmQKBgAlm/WgQ2h+n5nkZOACMg
-    mSU7FYiN8T9y4MdDFSQaIjToHkay7bfuWnRe1ZO13POacRX+t/IVMSJgNPuXXPv4
-    xSGXf2sy7msmpObVt4TW7RizABmPkPICGfPV+QLfpqyxJuns7ZcKS5fjMgKPzjYR
-    zCFzw1W53QaAL5NTr3RYxRi
-    -----END PRIVATE KEY-----
-  alipay-public-key: |
-    -----BEGIN PUBLIC KEY-----
-    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo5fLoobovbYJS9Qz9XBA
-    +IQpyOMj3f3Oep2QHL/VFd1OMaRM71U0A5l9NweTM3czXZ169EvZXDxrtw9WP049
-    4GckqdzEKQs0Fly0Vnx1kA8eG8EgFQkBM6EM9ihtF83lH3zRl/gUv2bti50Tb2E9
-    TKHpFKyJ8riHzpgpc9s8uzagmbCIJjP2IZkCmvfGUw/WvKFr8bFIWIRB9HNrMrw+
-    jO6cm5E2XHCOvXRa/QlDGDD0tmN9ny7lhi2W+aFgnQjMRLA8mgwOV4RfBzhra1gN
-    xTdXYcpvbCp1CX6nR6o9+fOOMEo1PYArhK5SyamaHMYSRzSzeZqajjwhFYHpBlM9
-    iQIDAQAB
-    -----END PUBLIC KEY-----
+  merchant-private-key: MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCk1SMWlgzh4ZupFYMqPJX+STD61oJa3r5+a8f3oJLozOL26hWAqydupzfcqUlnTnh5tIcoiFEMCVmEV4cjA20omcEx8YnBcfdGashEwbuIXV0dgBtpZ1f5PkIc1SndMMSaVtlDOqFkLoR8sm1ilfVGAjzhxC6Sxn5WNTHeDQc6GidB4t0fRxQuNkzRdyKAZtkisCUBkhpdIahkOjKsXUflfUotBuevD2ux2w43xKEododJA+pttKWtD3wXXEUOqKJAmN5rXprdwyePcZOlRgGEoe+VQKh0bv71bqHhb3fl8xgYErgPKjT49vZOH3+BC1y3NC70s5YVWUKq/eU6kEntAgMBAAECggEBAIE0HJP4vFJW0PhBx5XU9dHkN0N336gxD2rzO0TMljtrVsErDf3Uq00eQDh0bfhPVzo3GvbXm4fu0D9fiKsWZXs8wmZOqad7mNOWojLbFQ+392RHZbVCb4AMoDAPmwgp0QIV76m2DIoFuI4yInHzj9X3rRde+w7MDn2ups8isTaFwCaHyQkD3Ir0d5nGMW8I4n2IW9CJ6Db9SR091/rDDodTj8vooTEl7ti+lKfkjviHM/LfH/3/y5OPw9mAYKBZFh7je4QFGKNqxgjO2u8OIOh8ZrjTqV6YtMdkqLQNvj0jITLQ/xnuS5rOIrRBJvzxHzk2sRYrcLkxv0BaJq5rOEECgYEA9sAY8nlaT4A3NqCohmY6nP7qiKzSBPo1qqB2/4EUbXzrazDq3P6xWn+WiatJV/f6QUDcBLQqoZKMFagbtArcphooFHJiVnTrpgstPdgxc4ou5lo85tbEjY3QsWZ9Mb4SKpNOmeNfyt0fZ3JTMJ6eLkx2aCYM8oIkz3aosJGjM1ECgYEAqwLtgUGSEDz9IqrzPcvLAIWSL4jxQWt8WT8cWdygifH+0Qn9tSLCgHOOtT5muvBmC6BlowgpoAVjGx6qTDYD+cIeHPFnFlDf81GU7qk4QWvCZmNklPqKTGhm8pMfl1rtIWAtZERucGHek7mym5Z8DQMIecFZBMwRT2YFFo677d0CgYA2WESmUrfjPpfqfiPfxfAu164MABQZaIodVE4hI+q92n93EkUH+0hQaD1dgM4cg88oRAKxPoUNJNuZgXbohmPmaWheaHrkE8g6v8dtEYqCqfJ+ZW14YeDUVGGcULhOFlCl89+h4QQeB+l8vR85XBX2mHyTn53GY4d78eRhTxIkoQKBgQCIdzuka/jtMF4obhbRd3E1p2FywWsUc3u1lGFBbIhHzG81zS1CgMyJyK1XAMbl4rTsDkFNClR9OA9QMvZe/rPJeRiirBlBe6Ra/P1GPo9/1Ug6gJJhOFVoh9+vL6yEEbEtcxyF6P3gfJkrdYKMGlg/4e2/i4VICLi/jX/98kURmQKBgAlm/WgQ2h+n5nkZOACMgmSU7FYiN8T9y4MdDFSQaIjToHkay7bfuWnRe1ZO13POacRX+t/IVMSJgNPuXXPv4xSGXf2sy7msmpObVt4TW7RizABmPkPICGfPV+QLfpqyxJuns7ZcKS5fjMgKPzjYRzCFzw1W53QaAL5NTr3RYxRi
+  alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo5fLoobovbYJS9Qz9XBA+IQpyOMj3f3Oep2QHL/VFd1OMaRM71U0A5l9NweTM3czXZ169EvZXDxrtw9WP0494GckqdzEKQs0Fly0Vnx1kA8eG8EgFQkBM6EM9ihtF83lH3zRl/gUv2bti50Tb2E9TKHpFKyJ8riHzpgpc9s8uzagmbCIJjP2IZkCmvfGUw/WvKFr8bFIWIRB9HNrMrw+jO6cm5E2XHCOvXRa/QlDGDD0tmN9ny7lhi2W+aFgnQjMRLA8mgwOV4RfBzhra1gNxTdXYcpvbCp1CX6nR6o9+fOOMEo1PYArhK5SyamaHMYSRzSzeZqajjwhFYHpBlM9iQIDAQAB
   sign-type: RSA2
   charset: UTF-8
-  gateway-url: https://openapi.alipaydev.com/gateway.do
-  notify-url: http://localhost:8083/api/orders/alipay/notify
-  return-url: http://localhost:8083/api/orders/alipay/return
+  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  notify-url: http://j5e4563b.natappfree.cc/api/orders/alipay/notify
+  return-url: http://localhost:5173/customer/orders
 
 # Swagger 配置
 springdoc:

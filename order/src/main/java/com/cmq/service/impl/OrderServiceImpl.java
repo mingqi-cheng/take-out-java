@@ -79,7 +79,7 @@ public class OrderServiceImpl implements OrderService {
             order.setDeliveryAddress(createOrderDTO.getDeliveryAddress());
             order.setDeliveryPhone(createOrderDTO.getDeliveryPhone());
             order.setDeliveryName(createOrderDTO.getDeliveryName());
-            order.setUsername(createOrderDTO.getUsername());
+
             
             orderMapper.insert(order);
             

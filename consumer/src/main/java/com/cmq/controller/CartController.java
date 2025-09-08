@@ -26,7 +26,7 @@ public class CartController {
      * 添加商品到购物车
      */
     @PostMapping("/items")
-    public R<CartItem> addItemToCart(@RequestAttribute("userId") Long userId,
+    public R<CartItem> addItemToCart(@RequestHeader("X-User-Id") Long userId,
                                      @RequestBody CartItemDTO cartItemDTO) {
         CartItem cartItem = cartService.addItemToCart(userId, cartItemDTO);
         return R.success("商品已添加到购物车", cartItem);
@@ -36,7 +36,7 @@ public class CartController {
      * 更新购物车项数量
      */
     @PutMapping("/items/{dishId}")
-    public R<CartItem> updateItemQuantity(@RequestAttribute("userId") Long userId,
+    public R<CartItem> updateItemQuantity(@RequestHeader("X-User-Id") Long userId,
                                           @PathVariable Long dishId,
                                           @RequestParam Integer quantity) {
         CartItem cartItem = cartService.updateItemQuantity(userId, dishId, quantity);
@@ -47,7 +47,7 @@ public class CartController {
      * 从购物车中移除商品
      */
     @DeleteMapping("/items/{dishId}")
-    public R<String> removeItemFromCart(@RequestAttribute("userId") Long userId,
+    public R<String> removeItemFromCart(@RequestHeader("X-User-Id") Long userId,
                                         @PathVariable Long dishId) {
         cartService.removeItemFromCart(userId, dishId);
         return R.success("商品已从购物车中移除");
@@ -57,7 +57,7 @@ public class CartController {
      * 清空购物车
      */
     @DeleteMapping
-    public R<String> clearCart(@RequestAttribute("userId") Long userId) {
+    public R<String> clearCart(@RequestHeader("X-User-Id") Long userId) {
         cartService.clearCart(userId);
         return R.success("购物车已清空");
     }
@@ -66,7 +66,7 @@ public class CartController {
      * 获取用户购物车中的所有商品
      */
     @GetMapping("/items")
-    public R<List<CartItem>> getCartItems(@RequestAttribute("userId") Long userId) {
+    public R<List<CartItem>> getCartItems(@RequestHeader("X-User-Id") Long userId) {
         List<CartItem> cartItems = cartService.getCartItems(userId);
         return R.success(cartItems);
     }
@@ -75,7 +75,7 @@ public class CartController {
      * 获取购物车商品数量
      */
     @GetMapping("/count")
-    public R<Integer> getCartItemCount(@RequestAttribute("userId") Long userId) {
+    public R<Integer> getCartItemCount(@RequestHeader("X-User-Id") Long userId) {
         Integer count = cartService.getCartItemCount(userId);
         return R.success(count);
     }

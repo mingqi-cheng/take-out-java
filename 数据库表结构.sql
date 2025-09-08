@@ -166,6 +166,7 @@ CREATE TABLE `orders` (
   `delivery_address` varchar(500) NOT NULL COMMENT '配送地址',
   `delivery_phone` varchar(20) NOT NULL COMMENT '收货电话',
   `delivery_name` varchar(50) NOT NULL COMMENT '收货人姓名',
+  `username` varchar(50) DEFAULT NULL COMMENT '用户名（下单用户的真实姓名）',
   `remark` varchar(255) DEFAULT NULL COMMENT '订单备注',
   `estimated_delivery_time` datetime DEFAULT NULL COMMENT '预计送达时间',
   `actual_delivery_time` datetime DEFAULT NULL COMMENT '实际送达时间',
@@ -186,6 +187,7 @@ CREATE TABLE `orders` (
   KEY `idx_user_status` (`user_id`, `status`),
   KEY `idx_merchant_status` (`merchant_id`, `status`),
   KEY `idx_created_at` (`created_at`),
+  KEY `idx_username` (`username`),
   CONSTRAINT `fk_order_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_order_merchant_id` FOREIGN KEY (`merchant_id`) REFERENCES `merchants` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单表';
@@ -211,6 +213,31 @@ CREATE TABLE `order_items` (
   CONSTRAINT `fk_order_item_order_id` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_order_item_dish_id` FOREIGN KEY (`dish_id`) REFERENCES `dishes` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单详情表';
+
+-- ========================================
+-- 8. 购物车表 (cart_items)
+-- ========================================
+DROP TABLE IF EXISTS `cart_items`;
+CREATE TABLE `cart_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '购物车项ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `merchant_id` bigint NOT NULL COMMENT '商家ID',
+  `dish_id` bigint NOT NULL COMMENT '菜品ID',
+  `dish_name` varchar(100) NOT NULL COMMENT '菜品名称',
+  `dish_image` varchar(255) DEFAULT NULL COMMENT '菜品图片URL',
+  `price` decimal(10, 2) NOT NULL COMMENT '单价',
+  `quantity` int NOT NULL COMMENT '数量',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_merchant_id` (`merchant_id`),
+  KEY `idx_dish_id` (`dish_id`),
+  KEY `idx_user_merchant` (`user_id`, `merchant_id`),
+  CONSTRAINT `fk_cart_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cart_merchant_id` FOREIGN KEY (`merchant_id`) REFERENCES `merchants` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cart_dish_id` FOREIGN KEY (`dish_id`) REFERENCES `dishes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='购物车表';
 
 -- ========================================
 -- 插入初始数据
@@ -338,6 +365,11 @@ GROUP BY u.id, u.username, u.nickname;
 7. order_items - 订单详情表
    - 订单中的具体菜品信息
    - 保存下单时的价格快照
+
+8. cart_items - 购物车表
+   - 用户购物车信息
+   - 关联用户、商家和菜品
+   - 支持数量和价格管理
 
 索引设计：
 - 主键自增ID
