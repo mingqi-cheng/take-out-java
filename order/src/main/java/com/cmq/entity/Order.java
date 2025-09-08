@@ -75,6 +75,11 @@ public class Order extends com.cmq.entity.BaseEntity {
     private String paymentMethod;
     
     /**
+     * 支付宝交易号
+     */
+    private String alipayTradeNo;
+    
+    /**
      * 配送地址
      */
     private String deliveryAddress;

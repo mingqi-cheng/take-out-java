@@ -85,4 +85,12 @@ public interface OrderMapper extends BaseMapper<Order> {
      */
     @Select("SELECT * FROM orders WHERE status = 1 AND created_at < #{timeoutTime}")
     List<Order> findTimeoutOrders(@Param("timeoutTime") LocalDateTime timeoutTime);
+    
+    /**
+     * 查询超时未支付的订单（根据状态和支付状态）
+     */
+    @Select("SELECT * FROM orders WHERE status = #{status} AND payment_status = #{paymentStatus} AND created_at < #{timeoutTime}")
+    List<Order> findTimeoutPendingPaymentOrders(@Param("status") Integer status, 
+                                               @Param("paymentStatus") Integer paymentStatus,
+                                               @Param("timeoutTime") LocalDateTime timeoutTime);
 }

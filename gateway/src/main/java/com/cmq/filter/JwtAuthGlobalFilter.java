@@ -47,12 +47,11 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         "/api/test/**",
         "/api/merchants/active",
         "/api/merchants",
-         "/api/dishes",
+        "/api/dishes",
         "/actuator/**",
         "/swagger-ui/**",
         "/v3/api-docs/**",
-        "/api/cart/**",
-        "/api/health"  // 添加这行以跳过健康检查端点的JWT验证
+        "/api/health"
     };
     
     @Override

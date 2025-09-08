@@ -4,6 +4,7 @@ import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 /**
@@ -12,9 +13,10 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  * @author cmq
  * @CreateTime: 2025-09-05
  */
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"com.cmq", "org.apache.rocketmq"})
 @EnableDiscoveryClient
 @EnableTransactionManagement
+@EnableScheduling
 @MapperScan("com.cmq.mapper")
 public class MerchantApplication {
     

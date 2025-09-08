@@ -34,7 +34,6 @@ public class WebConfig implements WebMvcConfigurer {
                     "/api/users/register",    // 用户注册
                     "/api/users/login",       // 用户登录
                     "/api/users/check/**",    // 用户信息检查
-                    "/api/test/**",           // 测试接口
                     "/actuator/**",           // 监控端点
                     "/swagger-ui/**",         // Swagger UI
                     "/v3/api-docs/**"         // API文档

@@ -10,16 +10,20 @@ import com.cmq.entity.OrderItem;
 import com.cmq.exception.BusinessException;
 import com.cmq.mapper.OrderItemMapper;
 import com.cmq.mapper.OrderMapper;
+import com.cmq.mq.InventoryMessageProducer;
 import com.cmq.service.OrderService;
 import com.cmq.vo.PageResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -35,6 +39,8 @@ public class OrderServiceImpl implements OrderService {
     
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
+    private final RestTemplate restTemplate; // 用于调用其他服务
+    private final InventoryMessageProducer inventoryMessageProducer; // RocketMQ消息生产者
     
     @Override
     @Transactional
@@ -42,43 +48,62 @@ public class OrderServiceImpl implements OrderService {
         // 生成订单号
         String orderNo = generateOrderNo();
         
-        // 创建订单
-        Order order = new Order();
-        order.setOrderNo(orderNo);
-        order.setUserId(createOrderDTO.getUserId());
-        order.setMerchantId(createOrderDTO.getMerchantId());
-        order.setStatus(StatusConstants.ORDER_PENDING_PAYMENT);
-        order.setPaymentStatus(StatusConstants.PAYMENT_UNPAID);
-        order.setRemark(createOrderDTO.getRemark());
+        // 获取用户地址信息
+        Map<String, String> addressInfo = getUserAddressInfo(createOrderDTO.getUserId(), createOrderDTO.getAddressId());
         
-        // TODO: 计算订单金额、设置商家名称、配送地址等
-        // 这里先设置默认值
-        order.setTotalAmount(BigDecimal.valueOf(100.00));
-        order.setDeliveryFee(BigDecimal.valueOf(5.00));
-        order.setDiscountAmount(BigDecimal.ZERO);
-        order.setActualAmount(order.getTotalAmount().add(order.getDeliveryFee()));
-        order.setMerchantName("默认商家");
-        order.setDeliveryAddress("默认地址");
-        order.setDeliveryPhone("13800138000");
-        order.setDeliveryName("默认收货人");
-        
-        orderMapper.insert(order);
-        
-        // 创建订单项
+        // 准备库存扣减数据
+        Map<Long, Integer> dishQuantities = new HashMap<>();
         for (CreateOrderDTO.OrderItemDTO itemDTO : createOrderDTO.getItems()) {
-            OrderItem orderItem = new OrderItem();
-            orderItem.setOrderId(order.getId());
-            orderItem.setDishId(itemDTO.getDishId());
-            orderItem.setQuantity(itemDTO.getQuantity());
-            // TODO: 设置菜品信息和价格
-            orderItem.setDishName("默认菜品");
-            orderItem.setPrice(BigDecimal.valueOf(20.00));
-            orderItem.setSubtotal(orderItem.getPrice().multiply(BigDecimal.valueOf(itemDTO.getQuantity())));
-            
-            orderItemMapper.insert(orderItem);
+            dishQuantities.put(itemDTO.getDishId(), itemDTO.getQuantity());
         }
         
-        return order;
+        // 发送扣减库存消息
+        inventoryMessageProducer.sendDeductInventoryMessage(dishQuantities);
+        
+        try {
+            // 创建订单
+            Order order = new Order();
+            order.setOrderNo(orderNo);
+            order.setUserId(createOrderDTO.getUserId());
+            order.setMerchantId(createOrderDTO.getMerchantId());
+            order.setStatus(StatusConstants.ORDER_PENDING_PAYMENT);
+            order.setPaymentStatus(StatusConstants.PAYMENT_UNPAID);
+            order.setRemark(createOrderDTO.getRemark());
+            
+            // 设置订单金额信息
+            order.setTotalAmount(createOrderDTO.getTotalAmount());
+            order.setDeliveryFee(createOrderDTO.getDeliveryFee());
+            // 将包装费存储在discountAmount字段中
+            order.setDiscountAmount(createOrderDTO.getPackagingFee());
+            order.setActualAmount(createOrderDTO.getTotalAmount());
+            
+            // 设置配送信息（使用真实数据）
+            order.setMerchantName(addressInfo.get("merchantName"));
+            order.setDeliveryAddress(addressInfo.get("address"));
+            order.setDeliveryPhone(addressInfo.get("phone"));
+            order.setDeliveryName(addressInfo.get("name"));
+            
+            orderMapper.insert(order);
+            
+            // 创建订单项
+            for (CreateOrderDTO.OrderItemDTO itemDTO : createOrderDTO.getItems()) {
+                OrderItem orderItem = new OrderItem();
+                orderItem.setOrderId(order.getId());
+                orderItem.setDishId(itemDTO.getDishId());
+                orderItem.setDishName(itemDTO.getName());
+                orderItem.setPrice(itemDTO.getPrice());
+                orderItem.setQuantity(itemDTO.getQuantity());
+                orderItem.setSubtotal(itemDTO.getPrice().multiply(BigDecimal.valueOf(itemDTO.getQuantity())));
+                
+                orderItemMapper.insert(orderItem);
+            }
+            
+            return order;
+        } catch (Exception e) {
+            // 如果创建订单失败，发送恢复库存消息
+            inventoryMessageProducer.sendRestoreInventoryMessage(dishQuantities);
+            throw e;
+        }
     }
     
     @Override
@@ -140,6 +165,25 @@ public class OrderServiceImpl implements OrderService {
         orderMapper.updateById(order);
     }
     
+    /**
+     * 支付宝支付订单
+     */
+    @Transactional
+    public void payOrderByAlipay(Long orderId, String alipayTradeNo) {
+        Order order = getOrderById(orderId);
+        
+        if (order.getStatus() != StatusConstants.ORDER_PENDING_PAYMENT) {
+            throw new BusinessException("订单状态错误，无法支付");
+        }
+        
+        order.setStatus(StatusConstants.ORDER_PENDING_ACCEPT);
+        order.setPaymentStatus(StatusConstants.PAYMENT_PAID);
+        order.setPaymentMethod("支付宝");
+        order.setAlipayTradeNo(alipayTradeNo);
+        
+        orderMapper.updateById(order);
+    }
+    
     @Override
     @Transactional
     public void acceptOrder(Long orderId) {
@@ -166,6 +210,9 @@ public class OrderServiceImpl implements OrderService {
         
         order.setStatus(StatusConstants.ORDER_CANCELLED);
         order.setCancelReason(reason);
+        
+        // 发送恢复库存消息
+        restoreInventoryForOrder(orderId);
         
         orderMapper.updateById(order);
     }
@@ -212,6 +259,9 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(StatusConstants.ORDER_CANCELLED);
         order.setCancelReason(reason);
         
+        // 发送恢复库存消息
+        restoreInventoryForOrder(orderId);
+        
         orderMapper.updateById(order);
     }
     
@@ -228,5 +278,52 @@ public class OrderServiceImpl implements OrderService {
      */
     private String generateOrderNo() {
         return "ORD" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+    
+    /**
+     * 获取用户地址信息
+     */
+    private Map<String, String> getUserAddressInfo(Long userId, Long addressId) {
+        try {
+            String url = "http://consumer-service/api/users/" + userId + "/address/" + addressId;
+            Map<String, String> addressInfo = restTemplate.getForObject(url, Map.class);
+            
+            // 如果调用失败，返回默认地址信息
+            if (addressInfo == null) {
+                addressInfo = new HashMap<>();
+                addressInfo.put("merchantName", "默认商家");
+                addressInfo.put("address", "默认地址");
+                addressInfo.put("phone", "13800138000");
+                addressInfo.put("name", "默认用户");
+            }
+            
+            return addressInfo;
+        } catch (Exception e) {
+            log.error("获取用户地址信息失败，用户ID: {}, 地址ID: {}", userId, addressId, e);
+            // 返回默认地址信息
+            Map<String, String> defaultAddress = new HashMap<>();
+            defaultAddress.put("merchantName", "默认商家");
+            defaultAddress.put("address", "默认地址");
+            defaultAddress.put("phone", "13800138000");
+            defaultAddress.put("name", "默认用户");
+            return defaultAddress;
+        }
+    }
+    
+    /**
+     * 为订单恢复库存
+     */
+    private void restoreInventoryForOrder(Long orderId) {
+        // 查询订单项
+        List<OrderItem> orderItems = orderItemMapper.findByOrderId(orderId);
+        
+        // 准备库存恢复数据
+        Map<Long, Integer> dishQuantities = new HashMap<>();
+        for (OrderItem item : orderItems) {
+            dishQuantities.put(item.getDishId(), item.getQuantity());
+        }
+        
+        // 发送恢复库存消息
+        inventoryMessageProducer.sendRestoreInventoryMessage(dishQuantities);
     }
 }

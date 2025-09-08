@@ -39,6 +39,11 @@ public interface OrderService {
     void payOrder(Long orderId, String paymentMethod);
     
     /**
+     * 支付宝支付订单
+     */
+    void payOrderByAlipay(Long orderId, String alipayTradeNo);
+    
+    /**
      * 接单
      */
     void acceptOrder(Long orderId);

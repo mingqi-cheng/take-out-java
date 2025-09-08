@@ -201,13 +201,19 @@ public class JwtUtils {
      */
     public boolean validateTokenWithRedis(String token) {
         try {
+            // 移除Bearer前缀（如果存在）
+            String cleanToken = token;
+            if (token.startsWith(TOKEN_PREFIX)) {
+                cleanToken = token.substring(TOKEN_PREFIX.length());
+            }
+            
             // 首先验证JWT签名
-            if (!validateToken(token)) {
+            if (!validateToken(cleanToken)) {
                 return false;
             }
             
             // 然后验证Redis中是否存在
-            return redisTokenManager.tokenExists(token);
+            return redisTokenManager.tokenExists(cleanToken);
             
         } catch (Exception e) {
             log.warn("Token验证失败: {}", e.getMessage());
@@ -222,7 +228,12 @@ public class JwtUtils {
      * @return 用户信息
      */
     public RedisTokenManager.TokenUserInfo getUserInfoFromRedis(String token) {
-        return redisTokenManager.validateAndGetUserInfo(token);
+        // 移除Bearer前缀（如果存在）
+        String cleanToken = token;
+        if (token.startsWith(TOKEN_PREFIX)) {
+            cleanToken = token.substring(TOKEN_PREFIX.length());
+        }
+        return redisTokenManager.validateAndGetUserInfo(cleanToken);
     }
     
     /**
@@ -232,7 +243,12 @@ public class JwtUtils {
      * @return 是否刷新成功
      */
     public boolean refreshTokenExpire(String token) {
-        return redisTokenManager.refreshToken(token);
+        // 移除Bearer前缀（如果存在）
+        String cleanToken = token;
+        if (token.startsWith(TOKEN_PREFIX)) {
+            cleanToken = token.substring(TOKEN_PREFIX.length());
+        }
+        return redisTokenManager.refreshToken(cleanToken);
     }
     
     /**
@@ -241,7 +257,12 @@ public class JwtUtils {
      * @param token JWT Token
      */
     public void logoutToken(String token) {
-        redisTokenManager.removeToken(token);
+        // 移除Bearer前缀（如果存在）
+        String cleanToken = token;
+        if (token.startsWith(TOKEN_PREFIX)) {
+            cleanToken = token.substring(TOKEN_PREFIX.length());
+        }
+        redisTokenManager.removeToken(cleanToken);
     }
     
     /**
