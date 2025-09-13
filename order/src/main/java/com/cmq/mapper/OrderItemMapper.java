@@ -2,6 +2,7 @@ package com.cmq.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.cmq.entity.OrderItem;
+import com.cmq.dto.DishRankingDTO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -38,11 +39,11 @@ public interface OrderItemMapper extends BaseMapper<OrderItem> {
     /**
      * 查询热销菜品
      */
-    @Select("SELECT oi.dish_id, oi.dish_name, SUM(oi.quantity) as totalSales " +
+    @Select("SELECT oi.dish_id as dishId, oi.dish_name as dishName, SUM(oi.quantity) as totalSales " +
             "FROM order_items oi " +
             "JOIN orders o ON oi.order_id = o.id " +
             "WHERE o.merchant_id = #{merchantId} AND o.status >= 3 " +
             "GROUP BY oi.dish_id, oi.dish_name " +
             "ORDER BY totalSales DESC")
-    List<Object[]> findHotDishes(@Param("merchantId") Long merchantId);
+    List<DishRankingDTO> findHotDishes(@Param("merchantId") Long merchantId);
 }

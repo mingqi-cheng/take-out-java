@@ -57,7 +57,10 @@ public class UserServiceImpl implements UserService {
         // 密码加密
         user.setPassword(PasswordUtils.encode(registerDTO.getPassword()));
         
-        user.setRole(StatusConstants.ROLE_CUSTOMER);
+        // 设置默认角色和状态（如果未指定角色，则默认为顾客）
+        if (registerDTO.getRole() == null) {
+            user.setRole(StatusConstants.ROLE_CUSTOMER);
+        }
         user.setStatus(StatusConstants.ENABLED);
         
         if (!StringUtils.hasText(user.getNickname())) {

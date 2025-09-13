@@ -48,6 +48,7 @@ public class DishController {
      */
     @GetMapping("/{id}")
     public R<Dish> getDish(@PathVariable Long id) {
+
         Dish dish = dishService.getDishById(id);
         return R.success(dish);
     }
@@ -64,7 +65,6 @@ public class DishController {
             @RequestParam(required = false) String keyword) {
         
         Page<Dish> pageParam = new Page<>(page, size);
-        System.out.println(" 4565646---------");
         IPage<Dish> result;
         if (keyword != null && !keyword.trim().isEmpty()) {
             // 搜索菜品
@@ -76,7 +76,7 @@ public class DishController {
             // 查询所有菜品
             result = dishService.getDishesByMerchantId(merchantId, pageParam);
         }
-        
+        System.out.println(result.countId());
         return R.success(result);
     }
     

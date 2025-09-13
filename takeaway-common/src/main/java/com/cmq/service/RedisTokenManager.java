@@ -1,5 +1,6 @@
 package com.cmq.service;
 
+import com.cmq.dto.TokenUserInfo;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -31,48 +32,11 @@ public class RedisTokenManager {
     // 用户token映射key前缀（用于单设备登录时踢掉其他设备）
     private static final String USER_TOKEN_PREFIX = "user_token:";
     
-    // 默认token过期时间（7天）
-    private static final long DEFAULT_EXPIRE_SECONDS = 7 * 24 * 60 * 60;
+    // 默认token过期时间（30分钟）
+    private static final long DEFAULT_EXPIRE_SECONDS = 30 * 60;
     
-    // 自动续期时间（2小时）
-    private static final long RENEWAL_SECONDS = 2 * 60 * 60;
-    
-    /**
-     * Token用户信息
-     */
-    public static class TokenUserInfo {
-        private Long userId;
-        private String username;
-        private Integer role;
-        private Long createTime;
-        private Long lastAccessTime;
-        
-        public TokenUserInfo() {}
-        
-        public TokenUserInfo(Long userId, String username, Integer role) {
-            this.userId = userId;
-            this.username = username;
-            this.role = role;
-            this.createTime = System.currentTimeMillis();
-            this.lastAccessTime = System.currentTimeMillis();
-        }
-        
-        // Getters and Setters
-        public Long getUserId() { return userId; }
-        public void setUserId(Long userId) { this.userId = userId; }
-        
-        public String getUsername() { return username; }
-        public void setUsername(String username) { this.username = username; }
-        
-        public Integer getRole() { return role; }
-        public void setRole(Integer role) { this.role = role; }
-        
-        public Long getCreateTime() { return createTime; }
-        public void setCreateTime(Long createTime) { this.createTime = createTime; }
-        
-        public Long getLastAccessTime() { return lastAccessTime; }
-        public void setLastAccessTime(Long lastAccessTime) { this.lastAccessTime = lastAccessTime; }
-    }
+    // 自动续期时间（15分钟）
+    private static final long RENEWAL_SECONDS = 15 * 60;
     
     /**
      * 存储token到Redis
@@ -240,6 +204,7 @@ public class RedisTokenManager {
      */
     public boolean tokenExists(String token) {
         String tokenKey = TOKEN_PREFIX + token;
-        return Boolean.TRUE.equals(redisTemplate.hasKey(tokenKey));
+        Boolean exists = redisTemplate.hasKey(tokenKey);
+        return Boolean.TRUE.equals(exists);
     }
 }

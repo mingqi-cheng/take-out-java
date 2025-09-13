@@ -67,7 +67,7 @@ alipay:
   sign-type: RSA2
   charset: UTF-8
   gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
-  notify-url: http://j5e4563b.natappfree.cc/api/orders/alipay/notify
+  notify-url: http://eca8bc36.natappfree.cc/api/orders/alipay/notify
   return-url: http://localhost:5173/customer/orders
 
 # Swagger 配置

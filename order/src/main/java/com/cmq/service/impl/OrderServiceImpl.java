@@ -86,7 +86,7 @@ public class OrderServiceImpl implements OrderService {
             // 创建订单项
             for (CreateOrderDTO.OrderItemDTO itemDTO : createOrderDTO.getItems()) {
                 OrderItem orderItem = new OrderItem();
-                orderItem.setOrderId(order.getId());
+                orderItem.setOrderId(order.getOrderNo());
                 orderItem.setDishId(itemDTO.getDishId());
                 orderItem.setDishName(itemDTO.getName());
                 orderItem.setPrice(itemDTO.getPrice());

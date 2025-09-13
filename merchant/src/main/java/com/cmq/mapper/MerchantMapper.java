@@ -33,6 +33,12 @@ public interface MerchantMapper extends BaseMapper<Merchant> {
     List<Merchant> findByStatus(@Param("status") Integer status);
     
     /**
+     * 根据商家名称查询商家
+     */
+    @Select("SELECT * FROM merchants WHERE name = #{name}")
+    Merchant findByName(@Param("name") String name);
+    
+    /**
      * 分页查询商家（按距离排序）
      */
     @Select({"<script>",

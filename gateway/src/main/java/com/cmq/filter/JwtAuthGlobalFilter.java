@@ -1,6 +1,6 @@
 package com.cmq.filter;
 
-import com.cmq.service.RedisTokenManager;
+import com.cmq.dto.TokenUserInfo;
 import com.cmq.utils.JwtUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,9 +45,12 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         "/api/users/login", 
         "/api/users/check/**",
         "/api/test/**",
+        "/api/merchant-register",
         "/api/merchants/active",
         "/api/merchants",
+        "/api/merchants/**",
         "/api/dishes",
+        "/api/dishes/**",
         "/actuator/**",
         "/swagger-ui/**",
         "/v3/api-docs/**",
@@ -68,9 +71,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         }
 
         // 获取Authorization header
-        String authHeader = request.getHeaders().getFirst(JwtUtils.HEADER_NAME);
-        System.out.println(authHeader);
-        if (!StringUtils.hasText(authHeader) || !authHeader.startsWith(JwtUtils.TOKEN_PREFIX)) {
+        String authHeader = request.getHeaders().getFirst(jwtUtils.getHeaderName());
+        log.debug("请求路径: {}, Authorization Header: {}", path, authHeader);
+        if (!StringUtils.hasText(authHeader) || !authHeader.startsWith(jwtUtils.getTokenPrefix())) {
             log.warn("请求缺少有效的JWT Token: {}", path);
             return handleAuthError(exchange, "未授权访问，请先登录");
         }
@@ -83,7 +86,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             }
             
             // 从Redis中获取用户信息
-            RedisTokenManager.TokenUserInfo userInfo = jwtUtils.getUserInfoFromRedis(authHeader);
+            TokenUserInfo userInfo = jwtUtils.getUserInfoFromRedis(authHeader);
             if (userInfo == null) {
                 log.warn("Redis中未找到用户信息: {}", path);
                 return handleAuthError(exchange, "Token无效或已过期");
@@ -117,11 +120,15 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
      * 检查路径是否需要跳过认证
      */
     private boolean shouldSkipAuth(String path) {
+        log.debug("检查路径是否需要跳过认证: {}", path);
         for (String excludePath : excludePaths) {
-            if (pathMatcher.match(excludePath, path)) {
+            boolean match = pathMatcher.match(excludePath, path);
+            log.debug("路径匹配检查: {} <-> {} = {}", excludePath, path, match);
+            if (match) {
                 return true;
             }
         }
+        log.debug("路径需要认证: {}", path);
         return false;
     }
     

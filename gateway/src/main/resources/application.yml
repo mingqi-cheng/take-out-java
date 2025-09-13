@@ -31,15 +31,14 @@ spring:
         - id: merchant-service
           uri: lb://merchant-service
           predicates:
-            - Path=/api/merchants/**,/api/categories/**,/api/dishes/**
+            - Path=/api/merchants/**,/api/categories/**,/api/dishes/**,/api/merchant-register,/api/messages/**,/api/stats/**
           filters:
             - StripPrefix=0
-        
         # 消费者服务路由
         - id: consumer-service
           uri: lb://consumer-service
           predicates:
-            - Path=/api/users/**,/api/addresses/**,/api/cart/**
+            - Path=/api/users/**,/api/addresses/**,/api/cart/**,/api/token/**,/api/messages/**
           filters:
             - StripPrefix=0
         

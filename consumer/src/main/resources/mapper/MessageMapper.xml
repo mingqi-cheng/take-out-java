@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cmq.mapper.MessageMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.cmq.entity.Message">
+        <id column="id" property="id"/>
+        <result column="sender_id" property="senderId"/>
+        <result column="receiver_id" property="receiverId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="content" property="content"/>
+        <result column="type" property="type"/>
+        <result column="is_read" property="isRead"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 消息VO映射结果 -->
+    <resultMap id="MessageVOResultMap" type="com.cmq.vo.MessageVO">
+        <id column="id" property="id"/>
+        <result column="sender_id" property="senderId"/>
+        <result column="sender_name" property="senderName"/>
+        <result column="receiver_id" property="receiverId"/>
+        <result column="receiver_name" property="receiverName"/>
+        <result column="order_id" property="orderId"/>
+        <result column="content" property="content"/>
+        <result column="type" property="type"/>
+        <result column="is_read" property="isRead"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 查询消息列表 -->
+    <select id="selectMessageList" resultMap="MessageVOResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            CONCAT('用户', m.sender_id) AS sender_name,
+            m.receiver_id,
+            CONCAT('用户', m.receiver_id) AS receiver_name,
+            m.order_id,
+            m.content,
+            m.type,
+            m.is_read,
+            m.create_time
+        FROM messages m
+        WHERE 1=1
+        <if test="senderId != null">
+            AND m.sender_id = #{senderId}
+        </if>
+        <if test="receiverId != null">
+            AND m.receiver_id = #{receiverId}
+        </if>
+        <if test="orderId != null">
+            AND m.order_id = #{orderId}
+        </if>
+        ORDER BY m.create_time DESC
+    </select>
+
+    <!-- 查询未读消息数量 -->
+    <select id="selectUnreadCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) 
+        FROM messages 
+        WHERE receiver_id = #{receiverId} AND is_read = 0
+    </select>
+
+    <!-- 标记消息为已读 -->
+    <update id="markAsRead">
+        UPDATE messages 
+        SET is_read = 1, update_time = NOW() 
+        WHERE id = #{messageId} AND receiver_id = #{receiverId}
+    </update>
+
+    <!-- 批量标记消息为已读 -->
+    <update id="markBatchAsRead">
+        UPDATE messages 
+        SET is_read = 1, update_time = NOW() 
+        WHERE receiver_id = #{receiverId} AND sender_id = #{senderId} AND is_read = 0
+    </update>
+
+</mapper>

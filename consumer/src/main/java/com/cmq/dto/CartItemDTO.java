@@ -17,6 +17,15 @@ public class CartItemDTO {
      * 数量
      */
     private Integer quantity;
+    /**
+     * 饭店id
+     */
+    private Long merchant_id;
+    
+    /**
+     * 商家名称
+     */
+    private String merchantName;
     
     /**
      * 菜品名称

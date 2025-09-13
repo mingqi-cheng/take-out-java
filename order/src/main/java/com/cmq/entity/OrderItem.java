@@ -20,7 +20,7 @@ public class OrderItem extends com.cmq.entity.BaseEntity {
     /**
      * 订单ID
      */
-    private Long orderId;
+    private String orderId;
     
     /**
      * 菜品ID

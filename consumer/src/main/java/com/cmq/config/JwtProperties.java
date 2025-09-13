@@ -22,9 +22,9 @@ public class JwtProperties {
     
     /**
      * Token过期时间（毫秒）
-     * 默认7天
+     * 默认30分钟
      */
-    private Long expiration = 7 * 24 * 60 * 60 * 1000L;
+    private Long expiration = 30 * 60 * 1000L;
     
     /**
      * Token前缀

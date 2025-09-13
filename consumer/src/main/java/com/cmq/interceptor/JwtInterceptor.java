@@ -1,6 +1,6 @@
 package com.cmq.interceptor;
 
-import com.cmq.service.RedisTokenManager;
+import com.cmq.dto.TokenUserInfo;
 import com.cmq.utils.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,9 +26,10 @@ public class JwtInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 获取Authorization header
-        String authHeader = request.getHeader(JwtUtils.HEADER_NAME);
+        String authHeader = request.getHeader(jwtUtils.getHeaderName());
         
-        if (!StringUtils.hasText(authHeader) || !authHeader.startsWith(JwtUtils.TOKEN_PREFIX)) {
+        if (!StringUtils.hasText(authHeader) || !authHeader.startsWith(jwtUtils.getTokenPrefix())) {
+
             log.warn("请求缺少有效的JWT Token: {}", request.getRequestURI());
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
@@ -47,7 +48,7 @@ public class JwtInterceptor implements HandlerInterceptor {
             }
             
             // 从Redis中获取用户信息
-            RedisTokenManager.TokenUserInfo userInfo = jwtUtils.getUserInfoFromRedis(authHeader);
+            TokenUserInfo userInfo = jwtUtils.getUserInfoFromRedis(authHeader);
             if (userInfo == null) {
                 log.warn("Redis中未找到用户信息: {}", request.getRequestURI());
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -60,6 +61,13 @@ public class JwtInterceptor implements HandlerInterceptor {
             boolean renewed = jwtUtils.refreshTokenExpire(authHeader);
             if (renewed) {
                 log.debug("Token自动续期成功，用户ID: {}", userInfo.getUserId());
+            }
+            
+            // 检查是否需要刷新token，并在response中添加header
+            boolean needRefresh = jwtUtils.needRefreshToken(authHeader);
+            if (needRefresh) {
+                response.setHeader("X-Token-Need-Refresh", "true");
+                log.debug("Token需要刷新，用户ID: {}", userInfo.getUserId());
             }
             
             // 设置用户信息到request属性中

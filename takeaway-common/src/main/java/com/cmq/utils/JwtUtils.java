@@ -1,5 +1,8 @@
 package com.cmq.utils;
 
+import com.cmq.config.JwtProperties;
+import com.cmq.dto.TokenRefreshResponseDTO;
+import com.cmq.dto.TokenUserInfo;
 import com.cmq.service.RedisTokenManager;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -25,23 +28,21 @@ public class JwtUtils {
     @Autowired
     private RedisTokenManager redisTokenManager;
     
-    // JWT密钥（实际项目中应该配置在配置文件中）
-    private static final String SECRET = "mySecretKeyForTakeawayServiceSystemJwtTokenGenerationAndValidation2025";
-    
-    // Token过期时间（7天）
-    private static final long EXPIRATION = 7 * 24 * 60 * 60 * 1000L;
-    
-    // Token前缀
-    public static final String TOKEN_PREFIX = "Bearer ";
-    
-    // Header名称
-    public static final String HEADER_NAME = "Authorization";
+    @Autowired
+    private JwtProperties jwtProperties;
     
     /**
      * 获取签名密钥
      */
-    private static SecretKey getSignKey() {
-        return Keys.hmacShaKeyFor(SECRET.getBytes());
+    private SecretKey getSignKey() {
+        return Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes());
+    }
+    
+    /**
+     * 获取过期时间
+     */
+    private long getExpiration() {
+        return jwtProperties.getExpiration();
     }
     
     /**
@@ -52,9 +53,9 @@ public class JwtUtils {
      * @param role 用户角色
      * @return JWT Token
      */
-    public static String generateToken(Long userId, String username, Integer role) {
+    public String generateToken(Long userId, String username, Integer role) {
         Date now = new Date();
-        Date expiration = new Date(now.getTime() + EXPIRATION);
+        Date expiration = new Date(now.getTime() + getExpiration());
         
         return Jwts.builder()
                 .subject(String.valueOf(userId))
@@ -75,9 +76,9 @@ public class JwtUtils {
      * @param claims 额外声明
      * @return JWT Token
      */
-    public static String generateToken(Long userId, String username, Integer role, Map<String, Object> claims) {
+    public String generateToken(Long userId, String username, Integer role, Map<String, Object> claims) {
         Date now = new Date();
-        Date expiration = new Date(now.getTime() + EXPIRATION);
+        Date expiration = new Date(now.getTime() + getExpiration());
         
         return Jwts.builder()
                 .subject(String.valueOf(userId))
@@ -96,11 +97,11 @@ public class JwtUtils {
      * @param token JWT Token
      * @return Claims
      */
-    public static Claims parseToken(String token) {
+    public Claims parseToken(String token) {
         try {
             // 移除Bearer前缀
-            if (token.startsWith(TOKEN_PREFIX)) {
-                token = token.substring(TOKEN_PREFIX.length());
+            if (token.startsWith(jwtProperties.getTokenPrefix())) {
+                token = token.substring(jwtProperties.getTokenPrefix().length());
             }
             
             return Jwts.parser()
@@ -120,7 +121,7 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 是否有效
      */
-    public static boolean validateToken(String token) {
+    public boolean validateToken(String token) {
         try {
             parseToken(token);
             return true;
@@ -136,7 +137,7 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 用户ID
      */
-    public static Long getUserId(String token) {
+    public Long getUserId(String token) {
         Claims claims = parseToken(token);
         return Long.valueOf(claims.getSubject());
     }
@@ -147,7 +148,7 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 用户名
      */
-    public static String getUsername(String token) {
+    public String getUsername(String token) {
         Claims claims = parseToken(token);
         return claims.get("username", String.class);
     }
@@ -158,7 +159,7 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 用户角色
      */
-    public static Integer getRole(String token) {
+    public Integer getRole(String token) {
         Claims claims = parseToken(token);
         return claims.get("role", Integer.class);
     }
@@ -169,7 +170,7 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 是否过期
      */
-    public static boolean isTokenExpired(String token) {
+    public boolean isTokenExpired(String token) {
         try {
             Claims claims = parseToken(token);
             return claims.getExpiration().before(new Date());
@@ -201,19 +202,27 @@ public class JwtUtils {
      */
     public boolean validateTokenWithRedis(String token) {
         try {
+            log.debug("开始验证token: {}", token);
             // 移除Bearer前缀（如果存在）
             String cleanToken = token;
-            if (token.startsWith(TOKEN_PREFIX)) {
-                cleanToken = token.substring(TOKEN_PREFIX.length());
+            if (token.startsWith(jwtProperties.getTokenPrefix())) {
+                cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
+                log.debug("移除Bearer前缀后的token: {}", cleanToken);
             }
             
             // 首先验证JWT签名
+            log.debug("开始验证JWT签名");
             if (!validateToken(cleanToken)) {
+                log.warn("JWT签名验证失败");
                 return false;
             }
+            log.debug("JWT签名验证成功");
             
             // 然后验证Redis中是否存在
-            return redisTokenManager.tokenExists(cleanToken);
+            log.debug("开始验证Redis中token存在性");
+            boolean exists = redisTokenManager.tokenExists(cleanToken);
+            log.debug("Redis中token存在性验证结果: {}", exists);
+            return exists;
             
         } catch (Exception e) {
             log.warn("Token验证失败: {}", e.getMessage());
@@ -227,11 +236,11 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 用户信息
      */
-    public RedisTokenManager.TokenUserInfo getUserInfoFromRedis(String token) {
+    public TokenUserInfo getUserInfoFromRedis(String token) {
         // 移除Bearer前缀（如果存在）
         String cleanToken = token;
-        if (token.startsWith(TOKEN_PREFIX)) {
-            cleanToken = token.substring(TOKEN_PREFIX.length());
+        if (token.startsWith(jwtProperties.getTokenPrefix())) {
+            cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
         }
         return redisTokenManager.validateAndGetUserInfo(cleanToken);
     }
@@ -245,10 +254,69 @@ public class JwtUtils {
     public boolean refreshTokenExpire(String token) {
         // 移除Bearer前缀（如果存在）
         String cleanToken = token;
-        if (token.startsWith(TOKEN_PREFIX)) {
-            cleanToken = token.substring(TOKEN_PREFIX.length());
+        if (token.startsWith(jwtProperties.getTokenPrefix())) {
+            cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
         }
         return redisTokenManager.refreshToken(cleanToken);
+    }
+    
+    /**
+     * 检查Token是否需要刷新
+     * 当剩余时间小于15分钟时，需要刷新
+     * 
+     * @param token JWT Token
+     * @return 是否需要刷新
+     */
+    public boolean needRefreshToken(String token) {
+        // 移除Bearer前缀（如果存在）
+        String cleanToken = token;
+        if (token.startsWith(jwtProperties.getTokenPrefix())) {
+            cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
+        }
+        
+        // 获取token剩余过期时间
+        long ttl = redisTokenManager.getTokenTTL(cleanToken);
+        
+        // 如果剩余时间小于15分钟，需要刷新
+        return ttl > 0 && ttl < 15 * 60;
+    }
+    
+    /**
+     * 刷新Token并返回新的Token信息
+     * 
+     * @param oldToken 旧的JWT Token
+     * @return 新的Token信息
+     */
+    public TokenRefreshResponseDTO refreshToken(String oldToken) {
+        // 移除Bearer前缀（如果存在）
+        String cleanToken = oldToken;
+        if (oldToken.startsWith(jwtProperties.getTokenPrefix())) {
+            cleanToken = oldToken.substring(jwtProperties.getTokenPrefix().length());
+        }
+        
+        // 从Redis中获取用户信息
+        TokenUserInfo userInfo = redisTokenManager.validateAndGetUserInfo(cleanToken);
+        if (userInfo == null) {
+            return null;
+        }
+        
+        // 生成新的Token
+        String newToken = generateToken(userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole());
+        
+        // 删除旧Token
+        redisTokenManager.removeToken(cleanToken);
+        
+        // 存储新Token到Redis
+        redisTokenManager.storeToken(newToken, userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole(), true);
+        
+        // 构建响应对象
+        TokenRefreshResponseDTO response = new TokenRefreshResponseDTO();
+        response.setToken(newToken);
+        response.setTokenType(jwtProperties.getTokenPrefix().trim());
+        response.setExpiresAt(System.currentTimeMillis() + jwtProperties.getExpiration());
+        response.setNeedRefresh(false);
+        
+        return response;
     }
     
     /**
@@ -259,8 +327,8 @@ public class JwtUtils {
     public void logoutToken(String token) {
         // 移除Bearer前缀（如果存在）
         String cleanToken = token;
-        if (token.startsWith(TOKEN_PREFIX)) {
-            cleanToken = token.substring(TOKEN_PREFIX.length());
+        if (token.startsWith(jwtProperties.getTokenPrefix())) {
+            cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
         }
         redisTokenManager.removeToken(cleanToken);
     }
@@ -271,8 +339,17 @@ public class JwtUtils {
      * @param token JWT Token
      * @return 过期时间
      */
-    public static Date getExpiration(String token) {
+    public Date getExpiration(String token) {
         Claims claims = parseToken(token);
         return claims.getExpiration();
+    }
+    
+    // 公共常量访问方法
+    public String getTokenPrefix() {
+        return jwtProperties.getTokenPrefix();
+    }
+    
+    public String getHeaderName() {
+        return jwtProperties.getHeaderName();
     }
 }

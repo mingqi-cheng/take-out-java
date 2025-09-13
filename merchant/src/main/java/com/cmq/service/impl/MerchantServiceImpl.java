@@ -33,6 +33,11 @@ public class MerchantServiceImpl implements MerchantService {
     @Override
     @Transactional
     public Merchant createMerchant(MerchantDTO merchantDTO) {
+        // 检查商家名称是否已存在
+        if (merchantMapper.findByName(merchantDTO.getName()) != null) {
+            throw new BusinessException("商家名称已存在");
+        }
+        
         // 检查用户是否已有商家
         if (merchantDTO.getUserId() != null && 
             merchantMapper.findByUserId(merchantDTO.getUserId()) != null) {
@@ -50,6 +55,14 @@ public class MerchantServiceImpl implements MerchantService {
     @Transactional
     public Merchant updateMerchant(Long id, MerchantDTO merchantDTO) {
         Merchant merchant = getMerchantById(id);
+        
+        // 检查商家名称变更
+        if (merchantDTO.getName() != null && 
+            !merchantDTO.getName().equals(merchant.getName())) {
+            if (merchantMapper.findByName(merchantDTO.getName()) != null) {
+                throw new BusinessException("商家名称已存在");
+            }
+        }
         
         // 检查用户ID变更
         if (merchantDTO.getUserId() != null && 

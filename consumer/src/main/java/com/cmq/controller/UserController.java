@@ -32,7 +32,6 @@ public class UserController {
      */
     @PostMapping("/register")
     public R<User> register(@Valid @RequestBody UserRegisterDTO registerDTO) {
-        System.out.println(registerDTO);
         User user = userService.register(registerDTO);
         return R.success("注册成功", user);
     }
@@ -47,8 +46,8 @@ public class UserController {
         // 生成JWT Token并存储到Redis（支持单设备登录）
         String token = jwtUtils.generateTokenWithRedis(user.getId(), user.getUsername(), user.getRole(), true);
         
-        // 计算过期时间（2小时）
-        Long expiresAt = System.currentTimeMillis() + (2 * 60 * 60 * 1000L);
+        // 计算过期时间（30分钟）
+        Long expiresAt = System.currentTimeMillis() + (30 * 60 * 1000L);
         
         // 构建响应对象
         UserLoginResponseDTO response = new UserLoginResponseDTO();
@@ -65,8 +64,8 @@ public class UserController {
      */
     @PostMapping("/logout")
     public R<String> logout(HttpServletRequest request) {
-        String authHeader = request.getHeader(JwtUtils.HEADER_NAME);
-        if (authHeader != null && authHeader.startsWith(JwtUtils.TOKEN_PREFIX)) {
+        String authHeader = request.getHeader(jwtUtils.getHeaderName());
+        if (authHeader != null && authHeader.startsWith(jwtUtils.getTokenPrefix())) {
             jwtUtils.logoutToken(authHeader);
         }
         return R.success("注销成功");

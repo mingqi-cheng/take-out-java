@@ -30,6 +30,12 @@ public class CartItem {
     private Long merchantId;
     
     /**
+     * 商家名称
+     */
+    @TableField("merchant_name")
+    private String merchantName;
+    
+    /**
      * 菜品ID
      */
     @TableField("dish_id")

@@ -43,14 +43,14 @@ public class CartServiceImpl implements CartService {
             newItem.setDishId(cartItemDTO.getDishId());
             newItem.setDishName(cartItemDTO.getDishName());
             newItem.setDishImage(cartItemDTO.getDishImage());
+            newItem.setMerchantId(cartItemDTO.getMerchant_id());
+            newItem.setMerchantName(cartItemDTO.getMerchantName());
+            
             newItem.setQuantity(cartItemDTO.getQuantity());
             newItem.setPrice(cartItemDTO.getPrice());
             newItem.setSubtotal(cartItemDTO.getPrice().multiply(BigDecimal.valueOf(cartItemDTO.getQuantity())));
             newItem.setCreatedAt(LocalDateTime.now());
             newItem.setUpdatedAt(LocalDateTime.now());
-            
-            // TODO: 需要从菜品服务获取merchantId
-            // newItem.setMerchantId(merchantId);
             
             cartItemMapper.insert(newItem);
             return newItem;

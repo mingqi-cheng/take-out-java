@@ -227,6 +227,7 @@ CREATE TABLE `cart_items` (
   `dish_image` varchar(255) DEFAULT NULL COMMENT '菜品图片URL',
   `price` decimal(10, 2) NOT NULL COMMENT '单价',
   `quantity` int NOT NULL COMMENT '数量',
+  `subtotal` decimal(10, 2) NOT NULL DEFAULT 0.00 COMMENT '小计金额',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),

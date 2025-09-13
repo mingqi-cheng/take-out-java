@@ -64,6 +64,7 @@ public class MerchantController {
 
     @GetMapping("/active")
     public R<List<Merchant>> getActiveMerchants() {
+
         List<Merchant> merchants = merchantService.getActiveMerchants();
         return R.success(merchants);
     }
