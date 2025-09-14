@@ -34,6 +34,7 @@ public class WebConfig implements WebMvcConfigurer {
                     "/api/users/register",     // 用户注册
                     "/api/users/login",        // 用户登录
                     "/api/users/check/**",     // 用户信息检查
+                    "/api/token/refresh",      // Token刷新
                     "/api/merchants/active",   // 获取营业中的商家
                     "/api/merchants",          // 获取商家列表
                     "/api/dishes",             // 获取菜品列表

@@ -3,6 +3,7 @@ package com.cmq.service;
 import com.cmq.dto.CreateOrderDTO;
 import com.cmq.dto.OrderQueryDTO;
 import com.cmq.entity.Order;
+import com.cmq.vo.OrderDetailVO;
 import com.cmq.vo.PageResult;
 
 /**
@@ -19,14 +20,14 @@ public interface OrderService {
     Order createOrder(CreateOrderDTO createOrderDTO);
     
     /**
-     * 根据ID获取订单
-     */
-    Order getOrderById(Long id);
-    
-    /**
      * 根据订单号获取订单
      */
     Order getOrderByOrderNo(String orderNo);
+    
+    /**
+     * 根据订单号获取订单详情
+     */
+    OrderDetailVO getOrderDetailByOrderNo(String orderNo);
     
     /**
      * 分页查询订单
@@ -34,42 +35,42 @@ public interface OrderService {
     PageResult<Order> getOrders(OrderQueryDTO queryDTO);
     
     /**
-     * 支付订单
+     * 根据订单号支付订单
      */
-    void payOrder(Long orderId, String paymentMethod);
+    void payOrderByOrderNo(String orderNo, String paymentMethod);
     
     /**
-     * 支付宝支付订单
+     * 根据订单号支付宝支付订单
      */
-    void payOrderByAlipay(Long orderId, String alipayTradeNo);
+    void payOrderByAlipayByOrderNo(String orderNo, String alipayTradeNo);
     
     /**
-     * 接单
+     * 根据订单号接单
      */
-    void acceptOrder(Long orderId);
+    void acceptOrderByOrderNo(String orderNo);
     
     /**
-     * 拒绝订单
+     * 根据订单号拒绝订单
      */
-    void rejectOrder(Long orderId, String reason);
+    void rejectOrderByOrderNo(String orderNo, String reason);
     
     /**
-     * 开始配送
+     * 根据订单号开始配送
      */
-    void startDelivery(Long orderId);
+    void startDeliveryByOrderNo(String orderNo);
     
     /**
-     * 完成订单
+     * 根据订单号完成订单
      */
-    void completeOrder(Long orderId);
+    void completeOrderByOrderNo(String orderNo);
     
     /**
-     * 取消订单
+     * 根据订单号取消订单
      */
-    void cancelOrder(Long orderId, String reason);
+    void cancelOrderByOrderNo(String orderNo, String reason);
     
     /**
-     * 更新订单状态
+     * 根据订单号更新订单状态
      */
-    void updateOrderStatus(Long orderId, Integer status);
+    void updateOrderStatusByOrderNo(String orderNo, Integer status);
 }

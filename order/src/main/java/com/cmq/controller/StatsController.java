@@ -3,6 +3,8 @@ package com.cmq.controller;
 import com.cmq.mapper.OrderMapper;
 import com.cmq.mapper.OrderItemMapper;
 import com.cmq.vo.R;
+import com.cmq.vo.DailyRevenueVO;
+import com.cmq.vo.DailyOrdersVO;
 import com.cmq.dto.DishRankingDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,7 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -128,5 +132,75 @@ public class StatsController {
         List<DishRankingDTO> limitedHotDishes = hotDishes.subList(0, endIndex);
         
         return R.success(limitedHotDishes);
+    }
+    
+    /**
+     * 获取近7日收入数据
+     *
+     * @param merchantId 商家ID
+     * @return 近7日收入数据
+     */
+    @GetMapping("/daily-revenue")
+    public R<List<DailyRevenueVO>> getDailyRevenue(@RequestParam("merchantId") Long merchantId) {
+        List<DailyRevenueVO> dailyRevenueList = new ArrayList<>();
+        
+        // 获取近7日的数据
+        for (int i = 6; i >= 0; i--) {
+            LocalDate date = LocalDate.now().minusDays(i);
+            LocalDateTime start = date.atStartOfDay();
+            LocalDateTime end = date.atTime(LocalTime.MAX);
+            
+            // 查询指定日期的已完成订单总额
+            List<com.cmq.entity.Order> orders = orderMapper.findOrdersByTimeRange(
+                    start, end, merchantId, 5); // 状态为5表示已完成
+            
+            BigDecimal revenue = BigDecimal.ZERO;
+            if (orders != null && !orders.isEmpty()) {
+                revenue = orders.stream()
+                        .map(com.cmq.entity.Order::getActualAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+            }
+            
+            DailyRevenueVO dailyRevenue = new DailyRevenueVO();
+            dailyRevenue.setDate(date);
+            dailyRevenue.setRevenue(revenue);
+            dailyRevenueList.add(dailyRevenue);
+        }
+        
+        return R.success(dailyRevenueList);
+    }
+    
+    /**
+     * 获取近7日订单数据
+     *
+     * @param merchantId 商家ID
+     * @return 近7日订单数据
+     */
+    @GetMapping("/daily-orders")
+    public R<List<DailyOrdersVO>> getDailyOrders(@RequestParam("merchantId") Long merchantId) {
+        List<DailyOrdersVO> dailyOrdersList = new ArrayList<>();
+        
+        // 获取近7日的数据
+        for (int i = 6; i >= 0; i--) {
+            LocalDate date = LocalDate.now().minusDays(i);
+            LocalDateTime start = date.atStartOfDay();
+            LocalDateTime end = date.atTime(LocalTime.MAX);
+            
+            // 查询指定日期的订单数量
+            List<com.cmq.entity.Order> orders = orderMapper.findOrdersByTimeRange(
+                    start, end, merchantId, null); // 不限制状态
+            
+            int count = 0;
+            if (orders != null) {
+                count = orders.size();
+            }
+            
+            DailyOrdersVO dailyOrders = new DailyOrdersVO();
+            dailyOrders.setDate(date);
+            dailyOrders.setCount(count);
+            dailyOrdersList.add(dailyOrders);
+        }
+        
+        return R.success(dailyOrdersList);
     }
 }

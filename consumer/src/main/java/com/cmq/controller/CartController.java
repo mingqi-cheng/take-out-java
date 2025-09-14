@@ -29,6 +29,7 @@ public class CartController {
     public R<CartItem> addItemToCart(@RequestHeader("X-User-Id") Long userId,
                                      @RequestBody CartItemDTO cartItemDTO) {
         CartItem cartItem = cartService.addItemToCart(userId, cartItemDTO);
+
         return R.success("商品已添加到购物车", cartItem);
     }
     

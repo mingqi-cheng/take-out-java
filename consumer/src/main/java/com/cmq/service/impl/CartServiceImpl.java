@@ -37,13 +37,14 @@ public class CartServiceImpl implements CartService {
             cartItemMapper.updateById(existingItem);
             return existingItem;
         } else {
+
             // 如果不存在，创建新的购物车项
             CartItem newItem = new CartItem();
             newItem.setUserId(userId);
             newItem.setDishId(cartItemDTO.getDishId());
             newItem.setDishName(cartItemDTO.getDishName());
             newItem.setDishImage(cartItemDTO.getDishImage());
-            newItem.setMerchantId(cartItemDTO.getMerchant_id());
+            newItem.setMerchantId(cartItemDTO.getMerchantId());
             newItem.setMerchantName(cartItemDTO.getMerchantName());
             
             newItem.setQuantity(cartItemDTO.getQuantity());

@@ -20,7 +20,7 @@ public class CartItemDTO {
     /**
      * 饭店id
      */
-    private Long merchant_id;
+    private Long merchantId;
     
     /**
      * 商家名称

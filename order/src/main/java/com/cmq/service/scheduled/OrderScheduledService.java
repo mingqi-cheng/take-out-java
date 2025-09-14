@@ -51,7 +51,7 @@ public class OrderScheduledService {
         for (Order order : timeoutOrders) {
             try {
                 // 调用订单服务取消订单
-                orderService.cancelOrder(order.getId(), "超时未支付自动取消");
+                orderService.cancelOrderByOrderNo(order.getOrderNo(), "超时未支付自动取消");
                 log.info("订单 {} 已自动取消", order.getOrderNo());
             } catch (Exception e) {
                 log.error("自动取消订单 {} 失败: {}", order.getOrderNo(), e.getMessage(), e);

@@ -3,10 +3,7 @@ package com.cmq.service.impl;
 import com.cmq.feign.OrderServiceClient;
 import com.cmq.mapper.DishMapper;
 import com.cmq.service.StatsService;
-import com.cmq.vo.R;
-import com.cmq.vo.SalesStatsVO;
-import com.cmq.vo.OrderStatsVO;
-import com.cmq.vo.DishRankingVO;
+import com.cmq.vo.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -73,6 +71,11 @@ public class StatsServiceImpl implements StatsService {
             R<BigDecimal> monthRevenueResponse = orderServiceClient.getOrderRevenue(merchantId, monthStart, todayEnd);
             BigDecimal monthRevenue = monthRevenueResponse.getData() != null ? monthRevenueResponse.getData() : BigDecimal.ZERO;
             salesStats.setThisMonthRevenue(monthRevenue);
+            
+            // 获取近7日收入数据
+            R<List<DailyRevenueVO>> dailyRevenueResponse = orderServiceClient.getDailyRevenue(merchantId);
+            List<DailyRevenueVO> dailyRevenueList = dailyRevenueResponse.getData() != null ? dailyRevenueResponse.getData() : new ArrayList<>();
+            salesStats.setDailyRevenue(dailyRevenueList);
         } catch (Exception e) {
             log.error("获取销售统计数据失败", e);
             // 设置默认值
@@ -81,6 +84,7 @@ public class StatsServiceImpl implements StatsService {
             salesStats.setGrowth(0.0);
             salesStats.setThisWeekRevenue(BigDecimal.ZERO);
             salesStats.setThisMonthRevenue(BigDecimal.ZERO);
+            salesStats.setDailyRevenue(new ArrayList<>());
         }
         
         return salesStats;
@@ -131,6 +135,11 @@ public class StatsServiceImpl implements StatsService {
             R<Integer> monthCountResponse = orderServiceClient.getOrderCount(merchantId, monthStart, todayEnd);
             int monthCount = monthCountResponse.getData() != null ? monthCountResponse.getData() : 0;
             orderStats.setThisMonthCount(monthCount);
+            
+            // 获取近7日订单数据
+            R<List<DailyOrdersVO>> dailyOrdersResponse = orderServiceClient.getDailyOrders(merchantId);
+            List<DailyOrdersVO> dailyOrdersList = dailyOrdersResponse.getData() != null ? dailyOrdersResponse.getData() : new ArrayList<>();
+            orderStats.setDailyOrders(dailyOrdersList);
         } catch (Exception e) {
             log.error("获取订单统计数据失败", e);
             // 设置默认值
@@ -141,6 +150,7 @@ public class StatsServiceImpl implements StatsService {
             orderStats.setPreparingCount(0);
             orderStats.setThisWeekCount(0);
             orderStats.setThisMonthCount(0);
+            orderStats.setDailyOrders(new ArrayList<>());
         }
         
         return orderStats;

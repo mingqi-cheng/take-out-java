@@ -79,8 +79,9 @@ public class MerchantServiceImpl implements MerchantService {
     }
     
     @Override
-    public Merchant getMerchantById(Long id) {
-        Merchant merchant = merchantMapper.selectById(id);
+    public Merchant getMerchantById(Long userId) {
+        Merchant merchant = merchantMapper.selectById(userId);
+
         if (merchant == null) {
             throw new BusinessException("商家不存在");
         }

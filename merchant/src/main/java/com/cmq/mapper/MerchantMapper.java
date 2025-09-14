@@ -7,6 +7,7 @@ import com.cmq.entity.Merchant;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,6 +20,14 @@ import java.util.List;
  */
 @Mapper
 public interface MerchantMapper extends BaseMapper<Merchant> {
+    @Select("SELECT user_id,name,description,logo_url,cover_url,phone,address,latitude,longitude,business_hours,delivery_fee,min_order_amount,rating,status,user_id,created_at,updated_at FROM merchants WHERE user_id=#{userId}")
+    Merchant selectById(@Param("userId") Long userId);
+    
+    /**
+     * 增加商家销量
+     */
+    @Update("UPDATE merchants SET sales_volume = COALESCE(sales_volume, 0) + #{salesCount} WHERE user_id = #{id}")
+    void increaseSalesCount(@Param("id") Long id, @Param("salesCount") Integer salesCount);
     
     /**
      * 根据用户ID查找商家

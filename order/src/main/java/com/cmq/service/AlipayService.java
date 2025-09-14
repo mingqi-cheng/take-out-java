@@ -176,7 +176,7 @@ public class AlipayService {
             Order order = orderService.getOrderByOrderNo(outTradeNo);
             if (order != null) {
                 // 更新订单状态为已支付
-                orderService.payOrderByAlipay(order.getId(), tradeNo);
+                orderService.payOrderByAlipayByOrderNo(outTradeNo, tradeNo);
                 log.info("订单支付成功，订单号: {}, 支付宝交易号: {}", outTradeNo, tradeNo);
             } else {
                 log.warn("订单不存在，订单号: {}", outTradeNo);

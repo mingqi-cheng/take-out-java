@@ -22,7 +22,7 @@ public interface OrderItemMapper extends BaseMapper<OrderItem> {
      * 根据订单ID查询订单详情
      */
     @Select("SELECT * FROM order_items WHERE order_id = #{orderId}")
-    List<OrderItem> findByOrderId(@Param("orderId") Long orderId);
+    List<OrderItem> findByOrderId(@Param("orderId") String orderId);
     
     /**
      * 根据菜品ID查询订单详情

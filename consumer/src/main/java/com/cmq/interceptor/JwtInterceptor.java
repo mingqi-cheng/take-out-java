@@ -29,7 +29,6 @@ public class JwtInterceptor implements HandlerInterceptor {
         String authHeader = request.getHeader(jwtUtils.getHeaderName());
         
         if (!StringUtils.hasText(authHeader) || !authHeader.startsWith(jwtUtils.getTokenPrefix())) {
-
             log.warn("请求缺少有效的JWT Token: {}", request.getRequestURI());
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");

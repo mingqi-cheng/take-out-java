@@ -44,11 +44,12 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         "/api/users/register",
         "/api/users/login", 
         "/api/users/check/**",
+        "/api/token/refresh",     // Token刷新
+        "/api/token/validate-refresh", // Refresh Token验证
         "/api/test/**",
         "/api/merchant-register",
         "/api/merchants/active",
         "/api/merchants",
-        "/api/merchants/**",
         "/api/dishes",
         "/api/dishes/**",
         "/actuator/**",

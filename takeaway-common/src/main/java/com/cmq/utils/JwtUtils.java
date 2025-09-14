@@ -1,6 +1,7 @@
 package com.cmq.utils;
 
 import com.cmq.config.JwtProperties;
+import com.cmq.dto.FrontendTokenRefreshResponseDTO;
 import com.cmq.dto.TokenRefreshResponseDTO;
 import com.cmq.dto.TokenUserInfo;
 import com.cmq.service.RedisTokenManager;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -30,6 +32,9 @@ public class JwtUtils {
     
     @Autowired
     private JwtProperties jwtProperties;
+    
+    // 添加RefreshToken过期时间常量（7天）
+    private static final long REFRESH_TOKEN_EXPIRATION = 7 * 24 * 60 * 60 * 1000L; // 7天
     
     /**
      * 获取签名密钥
@@ -190,7 +195,7 @@ public class JwtUtils {
      */
     public String generateTokenWithRedis(Long userId, String username, Integer role, boolean singleDevice) {
         String token = generateToken(userId, username, role);
-        redisTokenManager.storeToken(token, userId, username, role, singleDevice);
+        redisTokenManager.storeAccessToken(token, userId, username, role, singleDevice);
         return token;
     }
     
@@ -304,10 +309,10 @@ public class JwtUtils {
         String newToken = generateToken(userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole());
         
         // 删除旧Token
-        redisTokenManager.removeToken(cleanToken);
+        redisTokenManager.removeAccessToken(cleanToken);
         
         // 存储新Token到Redis
-        redisTokenManager.storeToken(newToken, userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole(), true);
+        redisTokenManager.storeAccessToken(newToken, userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole(), true);
         
         // 构建响应对象
         TokenRefreshResponseDTO response = new TokenRefreshResponseDTO();
@@ -330,7 +335,7 @@ public class JwtUtils {
         if (token.startsWith(jwtProperties.getTokenPrefix())) {
             cleanToken = token.substring(jwtProperties.getTokenPrefix().length());
         }
-        redisTokenManager.removeToken(cleanToken);
+        redisTokenManager.removeAccessToken(cleanToken);
     }
     
     /**
@@ -351,5 +356,148 @@ public class JwtUtils {
     
     public String getHeaderName() {
         return jwtProperties.getHeaderName();
+    }
+    
+    /**
+     * 生成Refresh Token
+     * 
+     * @param userId 用户ID
+     * @param username 用户名
+     * @param role 用户角色
+     * @return Refresh Token
+     */
+    public String generateRefreshToken(Long userId, String username, Integer role) {
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + REFRESH_TOKEN_EXPIRATION);
+        
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("username", username)
+                .claim("role", role)
+                .claim("tokenType", "refresh")
+                .issuedAt(now)
+                .expiration(expiration)
+                .signWith(getSignKey())
+                .compact();
+    }
+    
+    /**
+     * 生成Access Token和Refresh Token并存储到Redis
+     * 
+     * @param userId 用户ID
+     * @param username 用户名
+     * @param role 用户角色
+     * @param singleDevice 是否单设备登录
+     * @return 包含Access Token和Refresh Token的Map
+     */
+    public Map<String, String> generateTokensWithRedis(Long userId, String username, Integer role, boolean singleDevice) {
+        // 生成Access Token
+        String accessToken = generateToken(userId, username, role);
+        
+        // 生成Refresh Token
+        String refreshToken = generateRefreshToken(userId, username, role);
+        
+        // 存储Token到Redis
+        redisTokenManager.storeAccessToken(accessToken, userId, username, role, singleDevice);
+        redisTokenManager.storeRefreshToken(refreshToken, userId, username, role);
+        
+        Map<String, String> tokens = new HashMap<>();
+        tokens.put("accessToken", accessToken);
+        tokens.put("refreshToken", refreshToken);
+        
+        return tokens;
+    }
+    
+    /**
+     * 验证Refresh Token是否有效
+     * 
+     * @param refreshToken Refresh Token
+     * @return 是否有效
+     */
+    public boolean validateRefreshToken(String refreshToken) {
+        try {
+            log.debug("开始验证refresh token: {}", refreshToken);
+            // 移除Bearer前缀（如果存在）
+            String cleanToken = refreshToken;
+            if (refreshToken.startsWith(jwtProperties.getTokenPrefix())) {
+                cleanToken = refreshToken.substring(jwtProperties.getTokenPrefix().length());
+                log.debug("移除Bearer前缀后的refresh token: {}", cleanToken);
+            }
+            
+            // 首先验证JWT签名
+            log.debug("开始验证Refresh Token签名");
+            if (!validateToken(cleanToken)) {
+                log.warn("Refresh Token签名验证失败");
+                return false;
+            }
+            
+            // 检查tokenType是否为refresh
+            Claims claims = parseToken(cleanToken);
+            String tokenType = claims.get("tokenType", String.class);
+            if (!"refresh".equals(tokenType)) {
+                log.warn("Token类型不匹配，期望: refresh, 实际: {}", tokenType);
+                return false;
+            }
+            
+            // 然后验证Redis中是否存在
+            log.debug("开始验证Redis中refresh token存在性");
+            boolean exists = redisTokenManager.refreshTokenExists(cleanToken);
+            log.debug("Redis中refresh token存在性验证结果: {}", exists);
+            return exists;
+            
+        } catch (Exception e) {
+            log.warn("Refresh Token验证失败: {}", e.getMessage());
+            return false;
+        }
+    }
+    
+    /**
+     * 使用Refresh Token刷新Access Token
+     * 
+     * @param refreshToken Refresh Token
+     * @return 新的Access Token信息
+     */
+    public FrontendTokenRefreshResponseDTO refreshAccessToken(String refreshToken) {
+        try {
+            // 移除Bearer前缀（如果存在）
+            String cleanToken = refreshToken;
+            if (refreshToken.startsWith(jwtProperties.getTokenPrefix())) {
+                cleanToken = refreshToken.substring(jwtProperties.getTokenPrefix().length());
+            }
+            
+            // 验证Refresh Token
+            if (!validateRefreshToken(cleanToken)) {
+                log.warn("Refresh Token验证失败");
+                return null;
+            }
+            
+            // 从Redis中获取用户信息
+            TokenUserInfo userInfo = redisTokenManager.getRefreshTokenUserInfo(cleanToken);
+            if (userInfo == null) {
+                log.warn("Redis中未找到Refresh Token对应的用户信息");
+                return null;
+            }
+            
+            // 生成新的Access Token
+            String newAccessToken = generateToken(userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole());
+            
+            // 删除旧的Access Token（如果存在）
+            redisTokenManager.removeAccessTokenByUserId(userInfo.getUserId());
+            
+            // 存储新的Access Token到Redis
+            redisTokenManager.storeAccessToken(newAccessToken, userInfo.getUserId(), userInfo.getUsername(), userInfo.getRole(), true);
+            
+            // 构建响应对象
+            FrontendTokenRefreshResponseDTO response = new FrontendTokenRefreshResponseDTO();
+            response.setToken(newAccessToken);
+            response.setExpires(System.currentTimeMillis() + jwtProperties.getExpiration());
+            
+            log.info("Access Token刷新成功，用户ID: {}", userInfo.getUserId());
+            return response;
+            
+        } catch (Exception e) {
+            log.error("刷新Access Token失败: {}", e.getMessage(), e);
+            return null;
+        }
     }
 }

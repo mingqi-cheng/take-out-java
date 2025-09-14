@@ -17,7 +17,10 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 @TableName("merchants")
 public class Merchant extends com.cmq.entity.BaseEntity {
-    
+    /**
+     * 商家ID
+     */
+    private Long UserId;
     /**
      * 商家名称
      */
@@ -87,4 +90,8 @@ public class Merchant extends com.cmq.entity.BaseEntity {
      * 关联用户ID
      */
     private Long userId;
+    /**
+     * 销量
+     */
+    private Integer salesVolume = 0;
 }

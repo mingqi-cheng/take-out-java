@@ -1,284 +1,520 @@
-# 外卖服务系统 API 接口文档
+# 外卖服务API接口文档
 
-## 项目概述
+## 1. 概述
 
-这是一个基于 Spring Cloud Alibaba 的微服务外卖系统，包含商家、消费者、订单、网关四个主要模块。
+本文档详细描述了外卖服务系统的API接口，包括订单服务、商家服务、支付服务等相关接口。所有接口均遵循RESTful设计规范。
 
-### 技术栈
+## 2. 公共说明
 
-- **后端框架**: Spring Boot 3.2.5
-- **微服务**: Spring Cloud 2023.0.1
-- **云原生**: Spring Cloud Alibaba 2023.0.1.0
-- **数据库**: MySQL 8.0 + Spring Data JPA
-- **缓存**: Redis
-- **注册中心**: Nacos
-- **API网关**: Spring Cloud Gateway
-- **API文档**: SpringDoc OpenAPI 3
-- **工具**: Lombok
-
-### 架构设计
-
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│             │    │             │    │             │
-│  前端应用    │────│   API网关    │────│   注册中心   │
-│             │    │  (8080)     │    │   (Nacos)   │
-└─────────────┘    └─────────────┘    └─────────────┘
-                          │
-        ┌─────────────────┼─────────────────┐
-        │                 │                 │
-   ┌────▼────┐      ┌────▼────┐      ┌────▼────┐
-   │ 商家服务  │      │ 消费者服务│      │ 订单服务  │
-   │ (8081)  │      │ (8082)  │      │ (8083)  │
-   └─────────┘      └─────────┘      └─────────┘
-        │                 │                 │
-   ┌────▼────┐      ┌────▼────┐      ┌────▼────┐
-   │商家数据库 │      │用户数据库 │      │订单数据库 │
-   └─────────┘      └─────────┘      └─────────┘
+### 2.1 响应格式
+所有接口返回统一的JSON格式：
+```json
+{
+  "code": 200,
+  "message": "操作成功",
+  "data": {}
+}
 ```
 
-## 模块说明
+### 2.2 状态码说明
+| 状态码 | 说明 |
+|-------|------|
+| 200 | 操作成功 |
+| 400 | 请求参数错误 |
+| 401 | 未授权访问 |
+| 404 | 资源不存在 |
+| 500 | 服务器内部错误 |
 
-### 1. takeaway-common (公共模块)
+### 2.3 认证方式
+使用JWT Token进行认证，请求头中需包含：
+```
+Authorization: Bearer <token>
+```
 
-**功能**: 提供通用的工具类、实体基类、异常处理等。
+## 3. 订单服务接口
 
-**主要组件**:
-- `R<T>`: 统一响应结果封装
-- `PageQuery`: 分页查询参数
-- `PageResult<T>`: 分页结果封装
-- `BaseEntity`: 实体基类（包含ID、创建时间、更新时间）
-- `BusinessException`: 业务异常类
-- `GlobalExceptionHandler`: 全局异常处理器
-- `StatusConstants`: 状态常量定义
+### 3.1 创建订单
+**接口地址**: `POST /api/orders`  
+**请求方式**: POST  
+**请求参数**:
+```json
+{
+  "userId": 1,
+  "merchantId": 1,
+  "merchantName": "测试商家",
+  "totalAmount": 50.00,
+  "deliveryFee": 5.00,
+  "packagingFee": 2.00,
+  "remark": "不要辣",
+  "deliveryAddress": "北京市朝阳区xxx街道",
+  "deliveryPhone": "13800138000",
+  "deliveryName": "张三",
+  "items": [
+    {
+      "dishId": 1,
+      "name": "宫保鸡丁",
+      "price": 25.00,
+      "quantity": 1
+    }
+  ]
+}
+```
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "订单创建成功",
+  "data": {
+    "id": 1,
+    "orderNo": "ORD1234567890",
+    "userId": 1,
+    "merchantId": 1,
+    "merchantName": "测试商家",
+    "totalAmount": 50.00,
+    "deliveryFee": 5.00,
+    "discountAmount": 2.00,
+    "actualAmount": 50.00,
+    "status": 1,
+    "paymentStatus": 0,
+    "deliveryAddress": "北京市朝阳区xxx街道",
+    "deliveryPhone": "13800138000",
+    "deliveryName": "张三",
+    "remark": "不要辣",
+    "createdAt": "2025-09-14T10:00:00"
+  }
+}
+```
 
-### 2. merchant (商家服务模块)
+### 3.2 根据订单号获取订单
+**接口地址**: `GET /api/orders/orderNo/{orderNo}`  
+**请求方式**: GET  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "获取订单成功",
+  "data": {
+    "id": 1,
+    "orderNo": "ORD1234567890",
+    "userId": 1,
+    "merchantId": 1,
+    "merchantName": "测试商家",
+    "totalAmount": 50.00,
+    "deliveryFee": 5.00,
+    "discountAmount": 2.00,
+    "actualAmount": 50.00,
+    "status": 1,
+    "paymentStatus": 0,
+    "deliveryAddress": "北京市朝阳区xxx街道",
+    "deliveryPhone": "13800138000",
+    "deliveryName": "张三",
+    "remark": "不要辣",
+    "createdAt": "2025-09-14T10:00:00"
+  }
+}
+```
 
-**端口**: 8081  
-**数据库**: takeaway_merchant  
-**Redis库**: 0  
+### 3.3 根据订单号获取订单详情（包含菜品信息）
+**接口地址**: `GET /api/orders/{orderNo}/detail`  
+**请求方式**: GET  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "获取订单详情成功",
+  "data": {
+    "id": 1,
+    "orderNo": "ORD1234567890",
+    "userId": 1,
+    "merchantId": 1,
+    "merchantName": "测试商家",
+    "totalAmount": 50.00,
+    "deliveryFee": 5.00,
+    "discountAmount": 2.00,
+    "actualAmount": 50.00,
+    "status": 1,
+    "paymentStatus": 0,
+    "deliveryAddress": "北京市朝阳区xxx街道",
+    "deliveryPhone": "13800138000",
+    "deliveryName": "张三",
+    "remark": "不要辣",
+    "createdAt": "2025-09-14T10:00:00",
+    "orderItems": [
+      {
+        "id": 1,
+        "orderId": "ORD1234567890",
+        "dishId": 1,
+        "dishName": "宫保鸡丁",
+        "price": 25.00,
+        "quantity": 1,
+        "subtotal": 25.00
+      }
+    ]
+  }
+}
+```
 
-**主要功能**:
-- 商家信息管理
-- 菜品分类管理
-- 菜品管理
+### 3.4 分页查询订单
+**接口地址**: `GET /api/orders`  
+**请求方式**: GET  
+**请求参数**:
+- `userId`: 用户ID（可选）
+- `merchantId`: 商家ID（可选）
+- `status`: 订单状态（可选）
+- `page`: 页码，默认1
+- `size`: 每页大小，默认10
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "查询订单成功",
+  "data": {
+    "records": [
+      {
+        "id": 1,
+        "orderNo": "ORD1234567890",
+        "userId": 1,
+        "merchantId": 1,
+        "merchantName": "测试商家",
+        "totalAmount": 50.00,
+        "deliveryFee": 5.00,
+        "discountAmount": 2.00,
+        "actualAmount": 50.00,
+        "status": 1,
+        "paymentStatus": 0,
+        "deliveryAddress": "北京市朝阳区xxx街道",
+        "deliveryPhone": "13800138000",
+        "deliveryName": "张三",
+        "remark": "不要辣",
+        "createdAt": "2025-09-14T10:00:00"
+      }
+    ],
+    "total": 1,
+    "current": 1,
+    "size": 10
+  }
+}
+```
 
-**API接口**:
+### 3.5 支付订单
+**接口地址**: `PUT /api/orders/{orderNo}/pay`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `paymentMethod`: 支付方式（如：微信、支付宝、银行卡等）
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "支付成功",
+  "data": null
+}
+```
 
-#### 商家管理
-- `POST /api/merchants` - 创建商家
-- `PUT /api/merchants/{id}` - 更新商家信息
-- `GET /api/merchants/{id}` - 获取商家详情
-- `GET /api/merchants/user/{userId}` - 根据用户ID获取商家
-- `GET /api/merchants` - 分页查询商家
-- `GET /api/merchants/active` - 获取所有营业中的商家
-- `PATCH /api/merchants/{id}/status` - 更新商家状态
-- `DELETE /api/merchants/{id}` - 删除商家
+### 3.6 接单
+**接口地址**: `PUT /api/orders/{orderNo}/accept`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "接单成功",
+  "data": null
+}
+```
 
-#### 菜品分类管理
-- `POST /api/categories` - 创建菜品分类
-- `PUT /api/categories/{id}` - 更新菜品分类
-- `GET /api/categories/{id}` - 获取分类详情
-- `GET /api/categories/merchant/{merchantId}` - 获取商家的分类列表
-- `DELETE /api/categories/{id}` - 删除分类
+### 3.7 拒绝订单
+**接口地址**: `PUT /api/orders/{orderNo}/reject`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `reason`: 拒绝原因
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "拒绝订单成功",
+  "data": null
+}
+```
 
-#### 菜品管理
-- `POST /api/dishes` - 创建菜品
-- `PUT /api/dishes/{id}` - 更新菜品
-- `GET /api/dishes/{id}` - 获取菜品详情
-- `GET /api/dishes` - 分页查询菜品
-- `GET /api/dishes/search` - 搜索菜品
-- `GET /api/dishes/recommended/{merchantId}` - 获取推荐菜品
-- `PATCH /api/dishes/{id}/status` - 更新菜品状态
-- `DELETE /api/dishes/{id}` - 删除菜品
+### 3.8 开始配送
+**接口地址**: `PUT /api/orders/{orderNo}/deliver`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "开始配送",
+  "data": null
+}
+```
 
-### 3. consumer (消费者服务模块)
+### 3.9 完成订单
+**接口地址**: `PUT /api/orders/{orderNo}/complete`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "订单完成",
+  "data": null
+}
+```
 
-**端口**: 8082  
-**数据库**: takeaway_consumer  
-**Redis库**: 1  
+### 3.10 取消订单
+**接口地址**: `PUT /api/orders/{orderNo}/cancel`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `reason`: 取消原因
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "订单取消成功",
+  "data": null
+}
+```
 
-**主要功能**:
-- 用户注册、登录
-- 用户信息管理
-- 用户地址管理
+### 3.11 更新订单状态
+**接口地址**: `PUT /api/orders/{orderNo}/status`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `status`: 订单状态
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "状态更新成功",
+  "data": null
+}
+```
 
-**API接口**:
+## 4. 支付服务接口
 
-#### 用户管理
-- `POST /api/users/register` - 用户注册
-- `POST /api/users/login` - 用户登录
-- `GET /api/users/{id}` - 获取用户信息
-- `PUT /api/users/{id}` - 更新用户信息
-- `PUT /api/users/{id}/password` - 修改密码
-- `PATCH /api/users/{id}/status` - 更新用户状态
-- `GET /api/users/check/username` - 检查用户名是否存在
-- `GET /api/users/check/phone` - 检查手机号是否存在
-- `GET /api/users/check/email` - 检查邮箱是否存在
+### 4.1 发起支付宝支付
+**接口地址**: `POST /api/orders/alipay/pay/{orderNo}`  
+**请求方式**: POST  
+**请求参数**:
+- `orderNo`: 订单号
+**响应**: 支付宝支付页面HTML表单
 
-#### 用户地址管理
-- `POST /api/addresses` - 创建用户地址
-- `PUT /api/addresses/{id}` - 更新用户地址
-- `GET /api/addresses/{id}` - 获取地址详情
-- `GET /api/addresses/user/{userId}` - 获取用户地址列表
-- `GET /api/addresses/user/{userId}/default` - 获取用户默认地址
-- `PATCH /api/addresses/{id}/default` - 设置默认地址
-- `DELETE /api/addresses/{id}` - 删除地址
+### 4.2 支付宝异步通知
+**接口地址**: `POST /api/orders/alipay/notify`  
+**请求方式**: POST  
+**说明**: 支付宝异步通知回调接口
 
-### 4. order (订单服务模块)
+### 4.3 支付宝同步返回
+**接口地址**: `GET /api/orders/alipay/return`  
+**请求方式**: GET  
+**说明**: 支付宝同步返回接口
 
-**端口**: 8083  
-**数据库**: takeaway_order  
-**Redis库**: 2  
+## 5. 商家服务接口
 
-**主要功能**:
-- 订单创建与管理
-- 订单状态流转
-- 订单详情管理
+### 5.1 根据订单号获取订单详情
+**接口地址**: `GET /api/merchant/orders/{orderNo}/detail`  
+**请求方式**: GET  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "获取订单详情成功",
+  "data": {
+    "id": 1,
+    "orderNo": "ORD1234567890",
+    "userId": 1,
+    "merchantId": 1,
+    "merchantName": "测试商家",
+    "totalAmount": 50.00,
+    "deliveryFee": 5.00,
+    "discountAmount": 2.00,
+    "actualAmount": 50.00,
+    "status": 1,
+    "paymentStatus": 0,
+    "deliveryAddress": "北京市朝阳区xxx街道",
+    "deliveryPhone": "13800138000",
+    "deliveryName": "张三",
+    "remark": "不要辣",
+    "createdAt": "2025-09-14T10:00:00",
+    "orderItems": [
+      {
+        "id": 1,
+        "orderId": "ORD1234567890",
+        "dishId": 1,
+        "dishName": "宫保鸡丁",
+        "price": 25.00,
+        "quantity": 1,
+        "subtotal": 25.00
+      }
+    ]
+  }
+}
+```
 
-**API接口**:
+### 5.2 支付订单
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/pay`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `paymentMethod`: 支付方式
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "支付成功",
+  "data": null
+}
+```
 
-#### 订单管理
-- `POST /api/orders` - 创建订单
-- `GET /api/orders/{id}` - 获取订单详情
-- `GET /api/orders/no/{orderNo}` - 根据订单号获取订单
-- `GET /api/orders` - 分页查询订单
-- `POST /api/orders/{id}/pay` - 支付订单
-- `POST /api/orders/{id}/accept` - 接单
-- `POST /api/orders/{id}/reject` - 拒绝订单
-- `POST /api/orders/{id}/delivery` - 开始配送
-- `POST /api/orders/{id}/complete` - 完成订单
-- `POST /api/orders/{id}/cancel` - 取消订单
-- `PATCH /api/orders/{id}/status` - 更新订单状态
+### 5.3 接单
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/accept`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "接单成功",
+  "data": null
+}
+```
 
-### 5. gateway (网关服务模块)
+### 5.4 拒绝订单
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/reject`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `reason`: 拒绝原因
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "拒绝订单成功",
+  "data": null
+}
+```
 
-**端口**: 8080  
+### 5.5 开始配送
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/deliver`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "开始配送",
+  "data": null
+}
+```
 
-**主要功能**:
-- 统一路由转发
-- 跨域处理
-- 服务发现
-- 负载均衡
+### 5.6 完成订单
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/complete`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "订单完成",
+  "data": null
+}
+```
 
-**路由配置**:
-- `/api/merchants/**` → merchant-service
-- `/api/categories/**` → merchant-service  
-- `/api/dishes/**` → merchant-service
-- `/api/users/**` → consumer-service
-- `/api/addresses/**` → consumer-service
-- `/api/orders/**` → order-service
+### 5.7 取消订单
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/cancel`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `reason`: 取消原因
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "订单取消成功",
+  "data": null
+}
+```
 
-## 数据库设计
+### 5.8 更新订单状态
+**接口地址**: `PUT /api/merchant/orders/{orderNo}/status`  
+**请求方式**: PUT  
+**请求参数**:
+- `orderNo`: 订单号
+- `status`: 订单状态
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "状态更新成功",
+  "data": null
+}
+```
 
-### 主要表结构
+## 6. 订单状态说明
 
-1. **merchants** - 商家表
-2. **dishes** - 菜品表  
-3. **dish_categories** - 菜品分类表
-4. **users** - 用户表
-5. **user_addresses** - 用户地址表
-6. **orders** - 订单表
-7. **order_items** - 订单详情表
+| 状态码 | 状态描述 | 说明 |
+|-------|---------|------|
+| 1 | 待付款 | 订单已创建，等待用户付款 |
+| 2 | 待接单 | 用户已付款，等待商家接单 |
+| 3 | 已接单 | 商家已接单，准备制作 |
+| 4 | 配送中 | 商家已出餐，正在配送 |
+| 5 | 已完成 | 订单已完成 |
+| 6 | 已取消 | 订单已取消 |
 
-## 启动说明
+## 7. 支付状态说明
 
-### 环境要求
+| 状态码 | 状态描述 | 说明 |
+|-------|---------|------|
+| 0 | 未支付 | 订单未支付 |
+| 1 | 已支付 | 订单已支付 |
+| 2 | 已退款 | 订单已退款 |
 
-- JDK 17+
-- Maven 3.5+
-- MySQL 8.0+
-- Redis 6.0+
-- Nacos 2.3.0+
+## 8. 错误响应格式
 
-### 启动步骤
+当请求出现错误时，系统会返回以下格式的错误信息：
+```json
+{
+  "code": 400,
+  "message": "请求参数错误",
+  "data": null
+}
+```
 
-1. **启动基础服务**
-   ```bash
-   # 启动 MySQL
-   # 启动 Redis
-   # 启动 Nacos
-   ```
+常见错误码：
+| 错误码 | 说明 |
+|-------|------|
+| 400 | 请求参数错误 |
+| 401 | 未授权访问 |
+| 403 | 禁止访问 |
+| 404 | 资源不存在 |
+| 500 | 服务器内部错误 |
 
-2. **创建数据库**
-   ```sql
-   CREATE DATABASE takeaway_merchant;
-   CREATE DATABASE takeaway_consumer;
-   CREATE DATABASE takeaway_order;
-   ```
+## 9. 安全说明
 
-3. **编译项目**
-   ```bash
-   mvn clean install
-   ```
+1. 所有接口均需通过JWT Token认证
+2. 敏感操作需要进行权限验证
+3. 数据传输使用HTTPS加密
+4. 密码等敏感信息需进行加密存储
 
-4. **启动微服务** (建议按以下顺序启动)
-   ```bash
-   # 1. 启动网关服务
-   cd gateway && mvn spring-boot:run
-   
-   # 2. 启动商家服务
-   cd merchant && mvn spring-boot:run
-   
-   # 3. 启动消费者服务
-   cd consumer && mvn spring-boot:run
-   
-   # 4. 启动订单服务
-   cd order && mvn spring-boot:run
-   ```
+## 10. 版本信息
 
-### 访问地址
-
-- **API网关**: http://localhost:8080
-- **商家服务**: http://localhost:8081
-- **消费者服务**: http://localhost:8082
-- **订单服务**: http://localhost:8083
-- **Nacos控制台**: http://localhost:8848/nacos
-
-### API文档
-
-各服务启动后，可通过以下地址访问 Swagger API 文档：
-
-- **商家服务文档**: http://localhost:8081/swagger-ui.html
-- **消费者服务文档**: http://localhost:8082/swagger-ui.html
-- **订单服务文档**: http://localhost:8083/swagger-ui.html
-
-## 状态码说明
-
-### 通用状态
-- `0` - 禁用/停业/下架
-- `1` - 启用/营业/上架
-
-### 订单状态
-- `1` - 待付款
-- `2` - 待接单
-- `3` - 已接单
-- `4` - 配送中
-- `5` - 已完成
-- `6` - 已取消
-
-### 支付状态
-- `0` - 未支付
-- `1` - 已支付
-- `2` - 已退款
-
-### 用户角色
-- `1` - 顾客
-- `2` - 商家
-- `3` - 管理员
-
-## 开发注意事项
-
-1. **数据库配置**: 需要根据实际环境修改各模块的数据库连接配置
-2. **Nacos配置**: 需要确保Nacos服务正常运行
-3. **Redis配置**: 各模块使用不同的Redis数据库，避免数据冲突
-4. **端口配置**: 确保各服务端口不冲突
-5. **API调用**: 建议通过网关访问各服务接口，统一路由管理
-
-## 扩展建议
-
-1. **安全认证**: 可集成JWT或OAuth2进行身份认证
-2. **分布式事务**: 可使用Seata处理跨服务事务
-3. **消息队列**: 可集成RocketMQ或RabbitMQ处理异步消息
-4. **监控告警**: 可集成Prometheus + Grafana进行监控
-5. **链路追踪**: 可集成Zipkin或SkyWalking进行链路追踪
+- API版本: v1.0
+- 文档版本: 1.0
+- 最后更新时间: 2025-09-14

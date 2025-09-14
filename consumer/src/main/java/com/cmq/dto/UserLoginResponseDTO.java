@@ -32,6 +32,11 @@ public class UserLoginResponseDTO {
     private Long expiresAt;
     
     /**
+     * Refresh Token
+     */
+    private String refreshToken;
+    
+    /**
      * 用户信息
      */
     private UserInfoDTO userInfo;

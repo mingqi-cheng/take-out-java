@@ -8,10 +8,14 @@ import com.cmq.dto.OrderQueryDTO;
 import com.cmq.entity.Order;
 import com.cmq.entity.OrderItem;
 import com.cmq.exception.BusinessException;
+import com.cmq.mapper.DishMapper;
+import com.cmq.mapper.MerchantMapper;
 import com.cmq.mapper.OrderItemMapper;
 import com.cmq.mapper.OrderMapper;
 import com.cmq.mq.InventoryMessageProducer;
+import com.cmq.mq.SalesMessageProducer; // 添加SalesMessageProducer导入
 import com.cmq.service.OrderService;
+import com.cmq.vo.OrderDetailVO; // 添加OrderDetailVO导入
 import com.cmq.vo.PageResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,8 +43,9 @@ public class OrderServiceImpl implements OrderService {
     
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
-    private final RestTemplate restTemplate; // 用于调用其他服务
+
     private final InventoryMessageProducer inventoryMessageProducer; // RocketMQ消息生产者
+    private final SalesMessageProducer salesMessageProducer; // 销量消息生产者
     
     @Override
     @Transactional
@@ -105,8 +110,8 @@ public class OrderServiceImpl implements OrderService {
     }
     
     @Override
-    public Order getOrderById(Long id) {
-        Order order = orderMapper.selectById(id);
+    public Order getOrderByOrderNo(String orderNo) {
+        Order order = orderMapper.findByOrderNo(orderNo);
         if (order == null) {
             throw new BusinessException("订单不存在");
         }
@@ -114,12 +119,37 @@ public class OrderServiceImpl implements OrderService {
     }
     
     @Override
-    public Order getOrderByOrderNo(String orderNo) {
-        Order order = orderMapper.findByOrderNo(orderNo);
-        if (order == null) {
-            throw new BusinessException("订单不存在");
-        }
-        return order;
+    public OrderDetailVO getOrderDetailByOrderNo(String orderNo) {
+        // 获取订单基本信息
+        Order order = getOrderByOrderNo(orderNo);
+        
+        // 查询订单项
+        List<OrderItem> orderItems = orderItemMapper.findByOrderId(order.getOrderNo());
+        
+        // 构建订单详情VO
+        OrderDetailVO orderDetailVO = new OrderDetailVO();
+        orderDetailVO.setId(order.getId());
+        orderDetailVO.setOrderNo(order.getOrderNo());
+        orderDetailVO.setUserId(order.getUserId());
+        orderDetailVO.setMerchantId(order.getMerchantId());
+        orderDetailVO.setMerchantName(order.getMerchantName());
+        orderDetailVO.setTotalAmount(order.getTotalAmount());
+        orderDetailVO.setDeliveryFee(order.getDeliveryFee());
+        orderDetailVO.setDiscountAmount(order.getDiscountAmount());
+        orderDetailVO.setActualAmount(order.getActualAmount());
+        orderDetailVO.setStatus(order.getStatus());
+        orderDetailVO.setPaymentStatus(order.getPaymentStatus());
+        orderDetailVO.setPaymentMethod(order.getPaymentMethod());
+        orderDetailVO.setDeliveryAddress(order.getDeliveryAddress());
+        orderDetailVO.setDeliveryPhone(order.getDeliveryPhone());
+        orderDetailVO.setDeliveryName(order.getDeliveryName());
+        orderDetailVO.setRemark(order.getRemark());
+        orderDetailVO.setEstimatedDeliveryTime(order.getEstimatedDeliveryTime());
+        orderDetailVO.setActualDeliveryTime(order.getActualDeliveryTime());
+        orderDetailVO.setCreatedAt(order.getCreatedAt());
+        orderDetailVO.setOrderItems(orderItems);
+        
+        return orderDetailVO;
     }
     
     @Override
@@ -149,9 +179,10 @@ public class OrderServiceImpl implements OrderService {
     
     @Override
     @Transactional
-    public void payOrder(Long orderId, String paymentMethod) {
-        Order order = getOrderById(orderId);
-        
+    public void payOrderByOrderNo(String orderNo, String paymentMethod) {
+        Order order = getOrderByOrderNo(orderNo);
+        System.out.println("--------------------------------------");
+        System.out.println(order.getStatus());
         if (order.getStatus() != StatusConstants.ORDER_PENDING_PAYMENT) {
             throw new BusinessException("订单状态错误，无法支付");
         }
@@ -166,10 +197,11 @@ public class OrderServiceImpl implements OrderService {
     /**
      * 支付宝支付订单
      */
+    @Override
     @Transactional
-    public void payOrderByAlipay(Long orderId, String alipayTradeNo) {
-        Order order = getOrderById(orderId);
-        
+    public void payOrderByAlipayByOrderNo(String orderNo, String alipayTradeNo) {
+        Order order = getOrderByOrderNo(orderNo);
+
         if (order.getStatus() != StatusConstants.ORDER_PENDING_PAYMENT) {
             throw new BusinessException("订单状态错误，无法支付");
         }
@@ -184,8 +216,8 @@ public class OrderServiceImpl implements OrderService {
     
     @Override
     @Transactional
-    public void acceptOrder(Long orderId) {
-        Order order = getOrderById(orderId);
+    public void acceptOrderByOrderNo(String orderNo) {
+        Order order = getOrderByOrderNo(orderNo);
         
         if (order.getStatus() != StatusConstants.ORDER_PENDING_ACCEPT) {
             throw new BusinessException("订单状态错误，无法接单");
@@ -199,8 +231,8 @@ public class OrderServiceImpl implements OrderService {
     
     @Override
     @Transactional
-    public void rejectOrder(Long orderId, String reason) {
-        Order order = getOrderById(orderId);
+    public void rejectOrderByOrderNo(String orderNo, String reason) {
+        Order order = getOrderByOrderNo(orderNo);
         
         if (order.getStatus() != StatusConstants.ORDER_PENDING_ACCEPT) {
             throw new BusinessException("订单状态错误，无法拒绝");
@@ -210,15 +242,15 @@ public class OrderServiceImpl implements OrderService {
         order.setCancelReason(reason);
         
         // 发送恢复库存消息
-        restoreInventoryForOrder(orderId);
+        restoreInventoryForOrder(order.getOrderNo());
         
         orderMapper.updateById(order);
     }
     
     @Override
     @Transactional
-    public void startDelivery(Long orderId) {
-        Order order = getOrderById(orderId);
+    public void startDeliveryByOrderNo(String orderNo) {
+        Order order = getOrderByOrderNo(orderNo);
         
         if (order.getStatus() != StatusConstants.ORDER_ACCEPTED) {
             throw new BusinessException("订单状态错误，无法开始配送");
@@ -231,8 +263,8 @@ public class OrderServiceImpl implements OrderService {
     
     @Override
     @Transactional
-    public void completeOrder(Long orderId) {
-        Order order = getOrderById(orderId);
+    public void completeOrderByOrderNo(String orderNo) {
+        Order order = getOrderByOrderNo(orderNo);
         
         if (order.getStatus() != StatusConstants.ORDER_DELIVERING) {
             throw new BusinessException("订单状态错误，无法完成");
@@ -242,12 +274,15 @@ public class OrderServiceImpl implements OrderService {
         order.setActualDeliveryTime(LocalDateTime.now());
         
         orderMapper.updateById(order);
+        
+        // 异步更新商家销量和菜品销量
+        sendSalesUpdateMessage(order);
     }
     
     @Override
     @Transactional
-    public void cancelOrder(Long orderId, String reason) {
-        Order order = getOrderById(orderId);
+    public void cancelOrderByOrderNo(String orderNo, String reason) {
+        Order order = getOrderByOrderNo(orderNo);
         
         if (order.getStatus() == StatusConstants.ORDER_COMPLETED || 
             order.getStatus() == StatusConstants.ORDER_CANCELLED) {
@@ -258,17 +293,38 @@ public class OrderServiceImpl implements OrderService {
         order.setCancelReason(reason);
         
         // 发送恢复库存消息
-        restoreInventoryForOrder(orderId);
+        restoreInventoryForOrder(order.getOrderNo());
         
         orderMapper.updateById(order);
     }
     
     @Override
     @Transactional
-    public void updateOrderStatus(Long orderId, Integer status) {
-        Order order = getOrderById(orderId);
+    public void updateOrderStatusByOrderNo(String orderNo, Integer status) {
+        Order order = getOrderByOrderNo(orderNo);
         order.setStatus(status);
         orderMapper.updateById(order);
+    }
+    
+    /**
+     * 发送销量更新消息
+     */
+    private void sendSalesUpdateMessage(Order order) {
+        try {
+            // 查询订单项
+            List<OrderItem> orderItems = orderItemMapper.findByOrderId(order.getOrderNo());
+            
+            // 准备菜品销量数据
+            Map<Long, Integer> dishQuantities = new HashMap<>();
+            for (OrderItem item : orderItems) {
+                dishQuantities.put(item.getDishId(), item.getQuantity());
+            }
+            
+            // 发送增加销量消息
+            salesMessageProducer.sendIncreaseSalesMessage(order.getMerchantId(), dishQuantities);
+        } catch (Exception e) {
+            log.error("发送销量更新消息失败: {}", e.getMessage(), e);
+        }
     }
     
     /**
@@ -281,7 +337,7 @@ public class OrderServiceImpl implements OrderService {
     /**
      * 为订单恢复库存
      */
-    private void restoreInventoryForOrder(Long orderId) {
+    private void restoreInventoryForOrder(String orderId) {
         // 查询订单项
         List<OrderItem> orderItems = orderItemMapper.findByOrderId(orderId);
         

@@ -13,6 +13,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 /**
  * 用户管理控制器
  *
@@ -43,17 +45,18 @@ public class UserController {
     public R<UserLoginResponseDTO> login(@Valid @RequestBody UserLoginDTO loginDTO) {
         User user = userService.login(loginDTO);
         
-        // 生成JWT Token并存储到Redis（支持单设备登录）
-        String token = jwtUtils.generateTokenWithRedis(user.getId(), user.getUsername(), user.getRole(), true);
+        // 生成Access Token和Refresh Token并存储到Redis（支持单设备登录）
+        Map<String, String> tokens = jwtUtils.generateTokensWithRedis(user.getId(), user.getUsername(), user.getRole(), true);
         
-        // 计算过期时间（30分钟）
-        Long expiresAt = System.currentTimeMillis() + (30 * 60 * 1000L);
+        // 计算Access Token过期时间（30分钟）
+        Long accessTokenExpiresAt = System.currentTimeMillis() + (30 * 60 * 1000L);
         
         // 构建响应对象
         UserLoginResponseDTO response = new UserLoginResponseDTO();
-        response.setToken(token);
+        response.setToken(tokens.get("accessToken"));
         response.setTokenType("Bearer");
-        response.setExpiresAt(expiresAt);
+        response.setExpiresAt(accessTokenExpiresAt);
+        response.setRefreshToken(tokens.get("refreshToken"));
         response.setUserInfo(UserLoginResponseDTO.fromUser(user));
         
         return R.success("登录成功", response);

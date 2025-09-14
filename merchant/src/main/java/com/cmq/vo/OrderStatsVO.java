@@ -1,6 +1,7 @@
 package com.cmq.vo;
 
 import lombok.Data;
+import java.util.List;
 
 /**
  * 订单统计数据VO
@@ -44,4 +45,9 @@ public class OrderStatsVO {
      * 本月订单数
      */
     private Integer thisMonthCount;
+    
+    /**
+     * 近7日订单数据
+     */
+    private List<DailyOrdersVO> dailyOrders;
 }

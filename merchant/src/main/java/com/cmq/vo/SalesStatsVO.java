@@ -2,6 +2,7 @@ package com.cmq.vo;
 
 import lombok.Data;
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 销售统计数据VO
@@ -35,4 +36,9 @@ public class SalesStatsVO {
      * 本月收入(元)
      */
     private BigDecimal thisMonthRevenue;
+    
+    /**
+     * 近7日收入数据
+     */
+    private List<DailyRevenueVO> dailyRevenue;
 }

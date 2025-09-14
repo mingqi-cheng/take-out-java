@@ -7,6 +7,7 @@ import com.cmq.entity.Dish;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -18,6 +19,12 @@ import java.util.List;
  */
 @Mapper
 public interface DishMapper extends BaseMapper<Dish> {
+    
+    /**
+     * 增加菜品销量
+     */
+    @Update("UPDATE dishes SET sales_count = COALESCE(sales_count, 0) + #{salesCount} WHERE id = #{id}")
+    void increaseSalesCount(@Param("id") Long id, @Param("salesCount") Integer salesCount);
     
     /**
      * 根据商家ID查询菜品
