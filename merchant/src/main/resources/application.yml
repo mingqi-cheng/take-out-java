@@ -15,7 +15,6 @@ spring:
     redis:
       host: localhost
       port: 6379
-      password:
       database: 1
       timeout: 3000ms
       lettuce:
@@ -24,17 +23,12 @@ spring:
           max-idle: 8
           min-idle: 0
           max-wait: -1ms
+
   cloud:
     nacos:
       discovery:
         server-addr: localhost:8848
-        namespace:
         group: DEFAULT_GROUP
-
-# 日志配置
-logging:
-  level:
-    org.apache.rocketmq: INFO
 
 # MyBatis-Plus 配置
 mybatis-plus:
@@ -58,6 +52,18 @@ rocketmq:
     send-message-timeout: 3000
     retry-times-when-send-failed: 2
     retry-times-when-send-async-failed: 2
+
+# Swagger 配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: default
+      paths-to-match: /**
 
 management:
   endpoints:

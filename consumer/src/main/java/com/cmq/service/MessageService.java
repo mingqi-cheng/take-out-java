@@ -3,6 +3,7 @@ package com.cmq.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.cmq.dto.MessageDTO;
 import com.cmq.dto.MessageQueryDTO;
+import com.cmq.entity.ChatMessage;
 import com.cmq.entity.Message;
 import com.cmq.vo.MessageVO;
 
@@ -57,4 +58,22 @@ public interface MessageService {
      * @return 是否成功
      */
     Boolean markBatchAsRead(Long receiverId, Long senderId);
+    
+    /**
+     * 获取聊天历史记录
+     *
+     * @param userId 当前用户ID
+     * @param contactId 联系人ID
+     * @param queryDTO 查询条件
+     * @return 聊天记录
+     */
+    IPage<MessageVO> getChatHistory(Long userId, Long contactId, MessageQueryDTO queryDTO);
+    
+    /**
+     * 保存聊天消息到数据库
+     *
+     * @param chatMessage 聊天消息
+     * @return 保存的消息实体
+     */
+    Message saveChatMessage(ChatMessage chatMessage);
 }

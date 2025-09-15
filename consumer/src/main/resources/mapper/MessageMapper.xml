@@ -11,8 +11,8 @@
         <result column="content" property="content"/>
         <result column="type" property="type"/>
         <result column="is_read" property="isRead"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
+        <result column="created_at" property="createTime"/>
+        <result column="updated_at" property="updateTime"/>
     </resultMap>
 
     <!-- 消息VO映射结果 -->
@@ -20,13 +20,15 @@
         <id column="id" property="id"/>
         <result column="sender_id" property="senderId"/>
         <result column="sender_name" property="senderName"/>
+        <result column="sender_type" property="senderType"/>
         <result column="receiver_id" property="receiverId"/>
         <result column="receiver_name" property="receiverName"/>
+        <result column="receiver_type" property="receiverType"/>
         <result column="order_id" property="orderId"/>
         <result column="content" property="content"/>
         <result column="type" property="type"/>
         <result column="is_read" property="isRead"/>
-        <result column="create_time" property="createTime"/>
+        <result column="created_at" property="createTime"/>
     </resultMap>
 
     <!-- 查询消息列表 -->
@@ -34,15 +36,33 @@
         SELECT 
             m.id,
             m.sender_id,
-            CONCAT('用户', m.sender_id) AS sender_name,
+            CASE 
+                WHEN sender_user.role = 2 THEN sender_merchant.name 
+                ELSE CONCAT(IFNULL(sender_user.nickname, ''), '(', sender_user.username, ')') 
+            END AS sender_name,
+            CASE 
+                WHEN sender_user.role = 2 THEN 2 
+                ELSE 1 
+            END AS sender_type,
             m.receiver_id,
-            CONCAT('用户', m.receiver_id) AS receiver_name,
+            CASE 
+                WHEN receiver_user.role = 2 THEN receiver_merchant.name 
+                ELSE CONCAT(IFNULL(receiver_user.nickname, ''), '(', receiver_user.username, ')') 
+            END AS receiver_name,
+            CASE 
+                WHEN receiver_user.role = 2 THEN 2 
+                ELSE 1 
+            END AS receiver_type,
             m.order_id,
             m.content,
             m.type,
             m.is_read,
-            m.create_time
+            m.created_at
         FROM messages m
+        LEFT JOIN users sender_user ON m.sender_id = sender_user.id
+        LEFT JOIN merchants sender_merchant ON m.sender_id = sender_merchant.user_id
+        LEFT JOIN users receiver_user ON m.receiver_id = receiver_user.id
+        LEFT JOIN merchants receiver_merchant ON m.receiver_id = receiver_merchant.user_id
         WHERE 1=1
         <if test="senderId != null">
             AND m.sender_id = #{senderId}
@@ -53,7 +73,44 @@
         <if test="orderId != null">
             AND m.order_id = #{orderId}
         </if>
-        ORDER BY m.create_time DESC
+        ORDER BY m.created_at DESC
+    </select>
+
+    <!-- 查询两个用户之间的聊天记录 -->
+    <select id="selectChatHistory" resultMap="MessageVOResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            CASE 
+                WHEN sender_user.role = 2 THEN sender_merchant.name 
+                ELSE CONCAT(IFNULL(sender_user.nickname, ''), '(', sender_user.username, ')') 
+            END AS sender_name,
+            CASE 
+                WHEN sender_user.role = 2 THEN 2 
+                ELSE 1 
+            END AS sender_type,
+            m.receiver_id,
+            CASE 
+                WHEN receiver_user.role = 2 THEN receiver_merchant.name 
+                ELSE CONCAT(IFNULL(receiver_user.nickname, ''), '(', receiver_user.username, ')') 
+            END AS receiver_name,
+            CASE 
+                WHEN receiver_user.role = 2 THEN 2 
+                ELSE 1 
+            END AS receiver_type,
+            m.order_id,
+            m.content,
+            m.type,
+            m.is_read,
+            m.created_at
+        FROM messages m
+        LEFT JOIN users sender_user ON m.sender_id = sender_user.id
+        LEFT JOIN merchants sender_merchant ON m.sender_id = sender_merchant.user_id
+        LEFT JOIN users receiver_user ON m.receiver_id = receiver_user.id
+        LEFT JOIN merchants receiver_merchant ON m.receiver_id = receiver_merchant.user_id
+        WHERE (m.sender_id = #{userId} AND m.receiver_id = #{contactId}) 
+           OR (m.sender_id = #{contactId} AND m.receiver_id = #{userId})
+        ORDER BY m.created_at DESC
     </select>
 
     <!-- 查询未读消息数量 -->
@@ -66,14 +123,14 @@
     <!-- 标记消息为已读 -->
     <update id="markAsRead">
         UPDATE messages 
-        SET is_read = 1, update_time = NOW() 
+        SET is_read = 1, updated_at = NOW() 
         WHERE id = #{messageId} AND receiver_id = #{receiverId}
     </update>
 
     <!-- 批量标记消息为已读 -->
     <update id="markBatchAsRead">
         UPDATE messages 
-        SET is_read = 1, update_time = NOW() 
+        SET is_read = 1, updated_at = NOW() 
         WHERE receiver_id = #{receiverId} AND sender_id = #{senderId} AND is_read = 0
     </update>
 

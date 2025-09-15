@@ -181,8 +181,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void payOrderByOrderNo(String orderNo, String paymentMethod) {
         Order order = getOrderByOrderNo(orderNo);
-        System.out.println("--------------------------------------");
-        System.out.println(order.getStatus());
+
         if (order.getStatus() != StatusConstants.ORDER_PENDING_PAYMENT) {
             throw new BusinessException("订单状态错误，无法支付");
         }
@@ -233,8 +232,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void rejectOrderByOrderNo(String orderNo, String reason) {
         Order order = getOrderByOrderNo(orderNo);
-        
-        if (order.getStatus() != StatusConstants.ORDER_PENDING_ACCEPT) {
+        System.out.println("---------------------------------");
+        System.out.println(order.getOrderNo());
+        if (order.getStatus() != StatusConstants.ORDER_PENDING_PAYMENT) {
             throw new BusinessException("订单状态错误，无法拒绝");
         }
         

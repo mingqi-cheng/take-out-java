@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.cmq.dto.MessageDTO;
 import com.cmq.dto.MessageQueryDTO;
+import com.cmq.entity.ChatMessage;
 import com.cmq.entity.Message;
 import com.cmq.mapper.MessageMapper;
 import com.cmq.service.MessageService;
@@ -99,5 +100,42 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     public Boolean markBatchAsRead(Long receiverId, Long senderId) {
         int result = messageMapper.markBatchAsRead(receiverId, senderId);
         return result > 0;
+    }
+    
+    /**
+     * 获取聊天历史记录
+     *
+     * @param userId 当前用户ID
+     * @param contactId 联系人ID
+     * @param queryDTO 查询条件
+     * @return 聊天记录
+     */
+    @Override
+    public IPage<MessageVO> getChatHistory(Long userId, Long contactId, MessageQueryDTO queryDTO) {
+        Page<MessageVO> page = new Page<>(queryDTO.getPage(), queryDTO.getPageSize());
+        return messageMapper.selectChatHistory(page, userId, contactId);
+    }
+    
+    /**
+     * 保存聊天消息到数据库
+     *
+     * @param chatMessage 聊天消息
+     * @return 保存的消息实体
+     */
+    @Override
+    public Message saveChatMessage(ChatMessage chatMessage) {
+        Message message = new Message();
+        message.setSenderId(chatMessage.getSenderId());
+        message.setReceiverId(chatMessage.getReceiverId());
+        message.setOrderId(chatMessage.getOrderId());
+        message.setContent(chatMessage.getContent());
+        message.setType(chatMessage.getContentType());
+        message.setIsRead(0); // 默认未读
+        
+        messageMapper.insert(message);
+        log.info("保存聊天消息成功，发送者ID: {}, 接收者ID: {}, 内容: {}", 
+                message.getSenderId(), message.getReceiverId(), message.getContent());
+        
+        return message;
     }
 }

@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName("messages")
-public class Message implements Serializable {
+public class Message extends BaseEntity implements Serializable {
     
     private static final long serialVersionUID = 1L;
     
@@ -58,16 +58,4 @@ public class Message implements Serializable {
      */
     @TableField("is_read")
     private Integer isRead;
-    
-    /**
-     * 创建时间
-     */
-    @TableField(value = "create_time", fill = FieldFill.INSERT)
-    private LocalDateTime createTime;
-    
-    /**
-     * 更新时间
-     */
-    @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updateTime;
 }

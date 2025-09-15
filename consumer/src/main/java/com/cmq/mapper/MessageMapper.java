@@ -56,4 +56,16 @@ public interface MessageMapper extends BaseMapper<Message> {
      * @return 更新记录数
      */
     Integer markBatchAsRead(@Param("receiverId") Long receiverId, @Param("senderId") Long senderId);
+    
+    /**
+     * 查询两个用户之间的聊天记录
+     *
+     * @param page 分页对象
+     * @param userId 用户ID
+     * @param contactId 联系人ID
+     * @return 聊天记录
+     */
+    IPage<MessageVO> selectChatHistory(Page<MessageVO> page,
+                                      @Param("userId") Long userId,
+                                      @Param("contactId") Long contactId);
 }
