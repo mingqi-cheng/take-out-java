@@ -42,9 +42,32 @@ public class MerchantController {
     
 
     @GetMapping("/{id}")
-    public R<Merchant> getMerchant(@PathVariable Long id) {
+    public R<java.util.Map<String, Object>> getMerchant(@PathVariable Long id) {
         Merchant merchant = merchantService.getMerchantById(id);
-        return R.success(merchant);
+        
+        // 将Merchant转换为Map
+        java.util.Map<String, Object> merchantMap = new java.util.HashMap<>();
+        if (merchant != null) {
+            merchantMap.put("id", merchant.getId());
+            merchantMap.put("name", merchant.getName());
+            merchantMap.put("description", merchant.getDescription());
+            merchantMap.put("logoUrl", merchant.getLogoUrl());
+            merchantMap.put("coverUrl", merchant.getCoverUrl());
+            merchantMap.put("phone", merchant.getPhone());
+            merchantMap.put("address", merchant.getAddress());
+            merchantMap.put("latitude", merchant.getLatitude());
+            merchantMap.put("longitude", merchant.getLongitude());
+            merchantMap.put("businessHours", merchant.getBusinessHours());
+            merchantMap.put("deliveryFee", merchant.getDeliveryFee());
+            merchantMap.put("minOrderAmount", merchant.getMinOrderAmount());
+            merchantMap.put("rating", merchant.getRating());
+            merchantMap.put("status", merchant.getStatus());
+            merchantMap.put("userId", merchant.getUserId());
+            merchantMap.put("createdAt", merchant.getCreatedAt());
+            merchantMap.put("updatedAt", merchant.getUpdatedAt());
+        }
+        
+        return R.success(merchantMap);
     }
     
 
@@ -81,5 +104,26 @@ public class MerchantController {
     public R<String> deleteMerchant(@PathVariable Long id) {
         merchantService.deleteMerchant(id);
         return R.success("商家删除成功");
+    }
+    
+    /**
+     * 获取商家统计数据（admin专用）
+     */
+    /**
+     * 删除商家（管理员）
+     */
+    @GetMapping("/admin/delete")
+    public R<String> deleteMerchantForAdmin(@RequestParam Long id) {
+        merchantService.deleteMerchant(id);
+        return R.success("删除成功");
+    }
+
+    /**
+     * 获取商家统计数据（管理员）
+     */
+    @GetMapping("/admin/statistics")
+    public R<java.util.Map<String, Object>> getMerchantStatistics() {
+        java.util.Map<String, Object> statistics = merchantService.getMerchantStatistics();
+        return R.success(statistics);
     }
 }

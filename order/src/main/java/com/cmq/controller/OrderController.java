@@ -17,6 +17,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * 订单管理控制器
  *
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
     
     private final OrderService orderService;
+    private final com.cmq.mapper.OrderMapper orderMapper;
     
     /**
      * 创建订单
@@ -58,6 +62,38 @@ public class OrderController {
         Order order = orderService.getOrderByOrderNo(orderNo);
         System.out.println(order);
         return R.success(order);
+    }
+    
+    /**
+     * 根据ID获取订单（admin专用）
+     */
+    @GetMapping("/{id}")
+    @Operation(summary = "根据ID获取订单", description = "根据ID获取订单详情（admin专用）")
+    @ApiResponse(responseCode = "200", description = "获取订单成功", 
+                 content = @Content(schema = @Schema(implementation = R.class)))
+    public R<Map<String, Object>> getOrderById(
+            @Parameter(description = "订单ID", required = true) 
+            @PathVariable Long id) {
+        Order order = orderMapper.selectById(id);
+        
+        // 将Order转换为Map
+        Map<String, Object> orderMap = new HashMap<>();
+        if (order != null) {
+            orderMap.put("id", order.getId());
+            orderMap.put("orderNo", order.getOrderNo());
+            orderMap.put("userId", order.getUserId());
+            orderMap.put("merchantId", order.getMerchantId());
+            orderMap.put("merchantName", order.getMerchantName());
+            orderMap.put("totalAmount", order.getTotalAmount());
+            orderMap.put("actualAmount", order.getActualAmount());
+            orderMap.put("status", order.getStatus());
+            orderMap.put("paymentMethod", order.getPaymentMethod());
+            orderMap.put("remark", order.getRemark());
+            orderMap.put("createdAt", order.getCreatedAt());
+            orderMap.put("updatedAt", order.getUpdatedAt());
+        }
+        
+        return R.success(orderMap);
     }
     
     /**
@@ -192,5 +228,51 @@ public class OrderController {
             @RequestParam Integer status) {
         orderService.updateOrderStatusByOrderNo(orderNo, status);
         return R.success("状态更新成功");
+    }
+    
+    /**
+     * 获取订单统计数据（admin专用）
+     */
+    @GetMapping("/admin/statistics")
+    @Operation(summary = "获取订单统计数据", description = "获取系统订单统计数据")
+    public R<java.util.Map<String, Object>> getOrderStatistics() {
+        java.util.Map<String, Object> statistics = new java.util.HashMap<>();
+        
+        // 获取订单总数
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Order> allQuery = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        long totalOrders = orderMapper.selectCount(allQuery);
+        statistics.put("totalOrders", totalOrders);
+        
+        // 获取已完成订单数
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Order> completedQuery = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        completedQuery.eq("status", 5); // 5表示已完成
+        long completedOrders = orderMapper.selectCount(completedQuery);
+        statistics.put("completedOrders", completedOrders);
+        
+        // 获取总收入（已完成订单）
+        java.util.List<Order> completedOrderList = orderMapper.selectList(completedQuery);
+        java.math.BigDecimal totalRevenue = completedOrderList.stream()
+            .map(Order::getActualAmount)
+            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        statistics.put("totalRevenue", totalRevenue);
+        
+        // 获取今日订单数
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Order> todayQuery = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        todayQuery.ge("created_at", java.time.LocalDate.now().atStartOfDay());
+        long todayOrders = orderMapper.selectCount(todayQuery);
+        statistics.put("todayOrders", todayOrders);
+        
+        // 获取今日收入
+        java.util.List<Order> todayOrderList = orderMapper.selectList(todayQuery);
+        java.math.BigDecimal todayRevenue = todayOrderList.stream()
+            .filter(o -> o.getStatus() == 5) // 只统计已完成订单
+            .map(Order::getActualAmount)
+            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        statistics.put("todayRevenue", todayRevenue);
+        
+        return R.success(statistics);
     }
 }

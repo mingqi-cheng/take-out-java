@@ -9,6 +9,8 @@ import com.cmq.exception.BusinessException;
 import com.cmq.mapper.UserMapper;
 import com.cmq.service.UserService;
 import com.cmq.utils.PasswordUtils;
+import com.cmq.vo.PageResult;
+import com.cmq.vo.R;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -17,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 用户服务实现类
@@ -164,5 +168,62 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean existsByEmail(String email) {
         return userMapper.existsByEmail(email) > 0;
+    }
+    
+    @Override
+    public R<PageResult<User>> getUsers(String username, String phone, Integer status, Integer pageNum, Integer pageSize) {
+        // 使用MyBatis-Plus的分页查询
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<User> page = 
+            new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNum, pageSize);
+        
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User> queryWrapper = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        
+        if (StringUtils.hasText(username)) {
+            queryWrapper.like("username", username);
+        }
+        if (StringUtils.hasText(phone)) {
+            queryWrapper.like("phone", phone);
+        }
+        if (status != null) {
+            queryWrapper.eq("status", status);
+        }
+        
+        queryWrapper.orderByDesc("created_at");
+        
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<User> resultPage = userMapper.selectPage(page, queryWrapper);
+        
+        PageResult<User> pageResult = new PageResult<>();
+        pageResult.setTotal(resultPage.getTotal());
+        pageResult.setRecords(resultPage.getRecords());
+        pageResult.setPage((int) resultPage.getCurrent());
+        pageResult.setSize((int) resultPage.getSize());
+        
+        return R.success(pageResult);
+    }
+    
+    @Override
+    public R<Map<String, Object>> getUserStatistics() {
+        Map<String, Object> statistics = new HashMap<>();
+        
+        // 获取用户总数
+        long totalUsers = userMapper.selectCount(null);
+        statistics.put("totalUsers", totalUsers);
+        
+        // 获取正常状态用户数
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User> enabledQuery = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        enabledQuery.eq("status", StatusConstants.ENABLED);
+        long enabledUsers = userMapper.selectCount(enabledQuery);
+        statistics.put("enabledUsers", enabledUsers);
+        
+        // 获取禁用状态用户数
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User> disabledQuery = 
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<>();
+        disabledQuery.eq("status", StatusConstants.DISABLED);
+        long disabledUsers = userMapper.selectCount(disabledQuery);
+        statistics.put("disabledUsers", disabledUsers);
+        
+        return R.success(statistics);
     }
 }

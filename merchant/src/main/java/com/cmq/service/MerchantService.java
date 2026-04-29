@@ -6,6 +6,7 @@ import com.cmq.entity.Merchant;
 import com.cmq.vo.PageResult;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商家服务接口
@@ -53,5 +54,9 @@ public interface MerchantService {
     /**
      * 删除商家
      */
+    /**
+     * 获取商家统计数据
+     */
     void deleteMerchant(Long id);
+    java.util.Map<String, Object> getMerchantStatistics();
 }

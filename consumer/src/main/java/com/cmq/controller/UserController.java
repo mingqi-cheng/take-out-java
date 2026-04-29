@@ -7,12 +7,14 @@ import com.cmq.dto.UserUpdateDTO;
 import com.cmq.entity.User;
 import com.cmq.service.UserService;
 import com.cmq.utils.JwtUtils;
+import com.cmq.vo.PageResult;
 import com.cmq.vo.R;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -78,9 +80,27 @@ public class UserController {
      * 获取用户信息
      */
     @GetMapping("/{id}")
-    public R<User> getUser(@PathVariable Long id) {
+    public R<Map<String, Object>> getUser(@PathVariable Long id) {
         User user = userService.getUserById(id);
-        return R.success(user);
+        
+        // 将User转换为Map
+        Map<String, Object> userMap = new HashMap<>();
+        if (user != null) {
+            userMap.put("id", user.getId());
+            userMap.put("username", user.getUsername());
+            userMap.put("phone", user.getPhone());
+            userMap.put("email", user.getEmail());
+            userMap.put("nickname", user.getNickname());
+
+            userMap.put("gender", user.getGender());
+            userMap.put("status", user.getStatus());
+            userMap.put("role", user.getRole());
+            userMap.put("createdAt", user.getCreatedAt());
+            userMap.put("updatedAt", user.getUpdatedAt());
+            userMap.put("lastLoginAt", user.getLastLoginAt());
+        }
+        
+        return R.success(userMap);
     }
     
     /**
@@ -139,5 +159,28 @@ public class UserController {
     public R<Boolean> checkEmail(@RequestParam String email) {
         boolean exists = userService.existsByEmail(email);
         return R.success(exists);
+    }
+    
+    /**
+     * 分页查询用户列表（admin专用）
+     * Feign客户端调用路径：/api/users
+     */
+    @GetMapping
+    public R<PageResult<User>> getUsers(
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+        return userService.getUsers(username, phone, status, pageNum, pageSize);
+    }
+    
+    /**
+     * 获取用户统计数据（admin专用）
+     * Feign客户端调用路径：/api/users/admin/statistics
+     */
+    @GetMapping("/admin/statistics")
+    public R<Map<String, Object>> getUserStatistics() {
+        return userService.getUserStatistics();
     }
 }

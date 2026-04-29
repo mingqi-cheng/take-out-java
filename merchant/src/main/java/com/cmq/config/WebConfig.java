@@ -27,6 +27,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .order(1);
         
+        // TODO: 临时关闭JWT token验证（开发/测试环境）
+        // 生产环境请取消注释，启用token验证
+        /*
         // 添加JWT拦截器（优先级较高）
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**") // 拦截所有API请求
@@ -45,5 +48,6 @@ public class WebConfig implements WebMvcConfigurer {
                     "/api/merchant-register"   // 注册
                 )
                 .order(2);
+        */
     }
 }

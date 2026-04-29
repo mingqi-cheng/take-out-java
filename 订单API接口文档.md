@@ -1,158 +1,83 @@
-# 订单模块API文档
+# 订单API接口文档
 
-## 1. 基础信息
+## 概述
 
-**文档版本**: v1.0  
-**更新时间**: 2025-09-09  
-**服务名称**: 订单服务 (order-service)  
-**基础路径**: `/api/orders`  
-**通信协议**: HTTP/HTTPS  
-**数据格式**: JSON  
+本文档描述了外卖服务系统中订单模块的API接口，包括订单管理、支付、统计等功能。
 
-## 2. 数据结构说明
+**基础路径**: `/api/orders`
 
-### 2.1 Order 订单实体
+**统一响应格式**:
+```json
+{
+  "code": 200,      // 状态码：200成功，500失败
+  "msg": "操作成功", // 消息提示
+  "data": {}        // 响应数据
+}
+```
 
-| 字段名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
-| orderNo | String | 是 | 订单号 |
+---
+
+## 一、订单管理接口
+
+### 1.1 创建订单
+
+**接口地址**: `POST /api/orders`
+
+**接口描述**: 创建新的订单
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
 | userId | Long | 是 | 用户ID |
 | merchantId | Long | 是 | 商家ID |
-| merchantName | String | 是 | 商家名称 |
-| totalAmount | BigDecimal | 是 | 订单总金额 |
-| deliveryFee | BigDecimal | 是 | 配送费 |
-| discountAmount | BigDecimal | 是 | 优惠金额 |
-| actualAmount | BigDecimal | 是 | 实付金额 |
-| status | Integer | 是 | 订单状态: 1-待付款 2-待接单 3-已接单 4-配送中 5-已完成 6-已取消 |
-| paymentStatus | Integer | 是 | 支付状态: 0-未支付 1-已支付 2-已退款 |
-| paymentMethod | String | 否 | 支付方式: ALIPAY-支付宝 WECHAT-微信 BALANCE-余额 |
-| alipayTradeNo | String | 否 | 支付宝交易号 |
-| deliveryAddress | String | 是 | 配送地址 |
-| deliveryPhone | String | 是 | 收货电话 |
-| deliveryName | String | 是 | 收货人姓名 |
-| username | String | 否 | 用户名（下单用户的真实姓名） |
-| remark | String | 否 | 备注 |
-| estimatedDeliveryTime | LocalDateTime | 否 | 预计送达时间 |
-| actualDeliveryTime | LocalDateTime | 否 | 实际送达时间 |
-| cancelReason | String | 否 | 取消原因 |
-| createdAt | LocalDateTime | 是 | 创建时间 |
-| updatedAt | LocalDateTime | 是 | 更新时间 |
-
-### 2.2 OrderItem 订单项实体
-
-| 字段名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单项ID |
-| orderId | Long | 是 | 订单ID |
-| dishId | Long | 是 | 菜品ID |
-| dishName | String | 是 | 菜品名称 |
-| dishImage | String | 否 | 菜品图片URL |
-| price | BigDecimal | 是 | 单价 |
-| quantity | Integer | 是 | 数量 |
-| subtotal | BigDecimal | 是 | 小计金额 |
-| createdAt | LocalDateTime | 是 | 创建时间 |
-| updatedAt | LocalDateTime | 是 | 更新时间 |
-
-### 2.3 CreateOrderDTO 创建订单DTO
-
-| 字段名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| userId | Long | 是 | 用户ID |
-| merchantId | Long | 是 | 商家ID |
-| items | List<OrderItemDTO> | 是 | 订单项列表 |
+| items | List | 是 | 订单项列表 |
 | totalAmount | BigDecimal | 是 | 订单总金额 |
 | deliveryFee | BigDecimal | 是 | 配送费 |
 | packagingFee | BigDecimal | 是 | 包装费 |
 | merchantName | String | 是 | 商家名称 |
 | deliveryAddress | String | 是 | 配送地址 |
-| deliveryPhone | String | 是 | 收货电话 |
+| deliveryPhone | String | 是 | 收货人电话 |
 | deliveryName | String | 是 | 收货人姓名 |
-| username | String | 否 | 用户名（下单用户的真实姓名） |
+| username | String | 否 | 下单用户姓名 |
 | remark | String | 否 | 备注 |
 
-### 2.4 OrderItemDTO 订单项DTO
+**订单项(items)结构**:
 
-| 字段名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
 | dishId | Long | 是 | 菜品ID |
 | name | String | 是 | 菜品名称 |
 | price | BigDecimal | 是 | 菜品价格 |
 | quantity | Integer | 是 | 数量 |
 
-### 2.5 OrderQueryDTO 订单查询DTO
-
-| 字段名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| userId | Long | 否 | 用户ID |
-| merchantId | Long | 否 | 商家ID |
-| status | Integer | 否 | 订单状态 |
-| paymentStatus | Integer | 否 | 支付状态 |
-| orderNo | String | 否 | 订单号 |
-| startTime | LocalDateTime | 否 | 开始时间 |
-| endTime | LocalDateTime | 否 | 结束时间 |
-| page | Integer | 是 | 页码，默认1 |
-| size | Integer | 是 | 每页大小，默认10 |
-
-### 2.6 PageResult 分页结果
-
-| 字段名 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| records | List<T> | 数据列表 |
-| total | Long | 总记录数 |
-| page | Integer | 当前页码 |
-| size | Integer | 每页大小 |
-| pages | Long | 总页数 |
-
-### 2.7 R 统一返回结果
-
-| 字段名 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| code | Integer | 状态码：200成功，500失败 |
-| msg | String | 消息提示 |
-| data | T | 响应数据 |
-
-## 3. API接口列表
-
-### 3.1 创建订单
-
-**接口地址**: `POST /api/orders`  
-**接口描述**: 创建新的订单  
-
-**请求参数**:
-
-| 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| createOrderDTO | CreateOrderDTO | 是 | 创建订单DTO |
-
 **请求示例**:
 ```json
 {
   "userId": 1,
-  "merchantId": 1,
-  "totalAmount": 68.50,
-  "deliveryFee": 5.00,
-  "packagingFee": 1.50,
-  "remark": "不要辣，放门口",
-  "merchantName": "张记小炒",
-  "deliveryAddress": "湖南省长沙市天心区五一广场123号",
-  "deliveryPhone": "13800138001",
-  "deliveryName": "张三",
-  "username": "张三",
+  "merchantId": 2,
   "items": [
     {
-      "dishId": 1,
-      "name": "红烧肉",
-      "price": 45.00,
+      "dishId": 101,
+      "name": "宫保鸡丁",
+      "price": 28.00,
       "quantity": 1
     },
     {
-      "dishId": 2,
-      "name": "青菜",
-      "price": 12.00,
+      "dishId": 102,
+      "name": "鱼香肉丝",
+      "price": 26.00,
       "quantity": 2
     }
-  ]
+  ],
+  "totalAmount": 80.00,
+  "deliveryFee": 5.00,
+  "packagingFee": 3.00,
+  "merchantName": "美味餐厅",
+  "deliveryAddress": "北京市朝阳区xxx街道xxx号",
+  "deliveryPhone": "13800138000",
+  "deliveryName": "张三",
+  "remark": "少放辣"
 }
 ```
 
@@ -163,75 +88,36 @@
   "msg": "订单创建成功",
   "data": {
     "id": 1,
-    "orderNo": "ORD20250909000001",
+    "orderNo": "202603210001",
     "userId": 1,
-    "merchantId": 1,
-    "merchantName": "张记小炒",
-    "totalAmount": 68.50,
+    "merchantId": 2,
+    "merchantName": "美味餐厅",
+    "totalAmount": 80.00,
     "deliveryFee": 5.00,
-    "discountAmount": 1.50,
-    "actualAmount": 68.50,
+    "discountAmount": 3.00,
+    "actualAmount": 80.00,
     "status": 1,
     "paymentStatus": 0,
-    "deliveryAddress": "湖南省长沙市天心区五一广场123号",
-    "deliveryPhone": "13800138001",
+    "deliveryAddress": "北京市朝阳区xxx街道xxx号",
+    "deliveryPhone": "13800138000",
     "deliveryName": "张三",
-    "username": "张三",
-    "remark": "不要辣，放门口",
-    "createdAt": "2025-09-09T10:00:00",
-    "updatedAt": "2025-09-09T10:00:00"
+    "remark": "少放辣"
   }
 }
 ```
 
-### 3.2 根据ID获取订单
+---
 
-**接口地址**: `GET /api/orders/{id}`  
-**接口描述**: 根据订单ID获取订单详情  
+### 1.2 根据订单号获取订单
 
-**请求参数**:
+**接口地址**: `GET /api/orders/orderNo/{orderNo}`
 
-| 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+**接口描述**: 根据订单号获取订单基本信息
 
-**响应示例**:
-```json
-{
-  "code": 200,
-  "msg": "操作成功",
-  "data": {
-    "id": 1,
-    "orderNo": "ORD20250909000001",
-    "userId": 1,
-    "merchantId": 1,
-    "merchantName": "张记小炒",
-    "totalAmount": 68.50,
-    "deliveryFee": 5.00,
-    "discountAmount": 1.50,
-    "actualAmount": 68.50,
-    "status": 1,
-    "paymentStatus": 0,
-    "deliveryAddress": "湖南省长沙市天心区五一广场123号",
-    "deliveryPhone": "13800138001",
-    "deliveryName": "张三",
-    "username": "张三",
-    "remark": "不要辣，放门口",
-    "createdAt": "2025-09-09T10:00:00",
-    "updatedAt": "2025-09-09T10:00:00"
-  }
-}
-```
-
-### 3.3 根据订单号获取订单
-
-**接口地址**: `GET /api/orders/orderNo/{orderNo}`  
-**接口描述**: 根据订单号获取订单详情  
-
-**请求参数**:
+**路径参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
+|--------|------|------|------|
 | orderNo | String | 是 | 订单号 |
 
 **响应示例**:
@@ -241,45 +127,139 @@
   "msg": "操作成功",
   "data": {
     "id": 1,
-    "orderNo": "ORD20250909000001",
+    "orderNo": "202603210001",
     "userId": 1,
-    "merchantId": 1,
-    "merchantName": "张记小炒",
-    "totalAmount": 68.50,
+    "merchantId": 2,
+    "merchantName": "美味餐厅",
+    "totalAmount": 80.00,
     "deliveryFee": 5.00,
-    "discountAmount": 1.50,
-    "actualAmount": 68.50,
+    "discountAmount": 3.00,
+    "actualAmount": 80.00,
     "status": 1,
     "paymentStatus": 0,
-    "deliveryAddress": "湖南省长沙市天心区五一广场123号",
-    "deliveryPhone": "13800138001",
+    "paymentMethod": null,
+    "alipayTradeNo": null,
+    "deliveryAddress": "北京市朝阳区xxx街道xxx号",
+    "deliveryPhone": "13800138000",
     "deliveryName": "张三",
-    "username": "张三",
-    "remark": "不要辣，放门口",
-    "createdAt": "2025-09-09T10:00:00",
-    "updatedAt": "2025-09-09T10:00:00"
+    "remark": "少放辣",
+    "estimatedDeliveryTime": null,
+    "actualDeliveryTime": null,
+    "cancelReason": null
   }
 }
 ```
 
-### 3.4 分页查询订单
+---
 
-**接口地址**: `GET /api/orders`  
-**接口描述**: 分页查询订单列表  
+### 1.3 根据订单号获取订单详情
+
+**接口地址**: `GET /api/orders/{orderNo}/detail`
+
+**接口描述**: 根据订单号获取订单详情（包含菜品信息）
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "id": 1,
+    "orderNo": "202603210001",
+    "userId": 1,
+    "merchantId": 2,
+    "merchantName": "美味餐厅",
+    "totalAmount": 80.00,
+    "deliveryFee": 5.00,
+    "discountAmount": 3.00,
+    "actualAmount": 80.00,
+    "status": 1,
+    "paymentStatus": 0,
+    "paymentMethod": null,
+    "deliveryAddress": "北京市朝阳区xxx街道xxx号",
+    "deliveryPhone": "13800138000",
+    "deliveryName": "张三",
+    "remark": "少放辣",
+    "estimatedDeliveryTime": null,
+    "actualDeliveryTime": null,
+    "createdAt": "2026-03-21T10:30:00",
+    "orderItems": [
+      {
+        "id": 1,
+        "orderId": "202603210001",
+        "dishId": 101,
+        "dishName": "宫保鸡丁",
+        "dishImage": null,
+        "price": 28.00,
+        "quantity": 1,
+        "subtotal": 28.00
+      },
+      {
+        "id": 2,
+        "orderId": "202603210001",
+        "dishId": 102,
+        "dishName": "鱼香肉丝",
+        "dishImage": null,
+        "price": 26.00,
+        "quantity": 2,
+        "subtotal": 52.00
+      }
+    ]
+  }
+}
+```
+
+---
+
+### 1.4 分页查询订单
+
+**接口地址**: `GET /api/orders`
+
+**接口描述**: 分页查询订单列表
 
 **请求参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
+|--------|------|------|------|
+| page | Integer | 是 | 页码（最小为1） |
+| size | Integer | 是 | 每页大小（最小为1） |
 | userId | Long | 否 | 用户ID |
 | merchantId | Long | 否 | 商家ID |
 | status | Integer | 否 | 订单状态 |
 | paymentStatus | Integer | 否 | 支付状态 |
 | orderNo | String | 否 | 订单号 |
-| startTime | String | 否 | 开始时间 (格式: 2025-09-09T10:00:00) |
-| endTime | String | 否 | 结束时间 (格式: 2025-09-09T10:00:00) |
-| page | Integer | 是 | 页码，默认1 |
-| size | Integer | 是 | 每页大小，默认10 |
+| startTime | DateTime | 否 | 开始时间 |
+| endTime | DateTime | 否 | 结束时间 |
+
+**订单状态说明**:
+
+| 状态值 | 说明 |
+|--------|------|
+| 1 | 待付款 |
+| 2 | 待接单 |
+| 3 | 已接单 |
+| 4 | 配送中 |
+| 5 | 已完成 |
+| 6 | 已取消 |
+
+**支付状态说明**:
+
+| 状态值 | 说明 |
+|--------|------|
+| 0 | 未支付 |
+| 1 | 已支付 |
+| 2 | 已退款 |
+
+**请求示例**:
+```
+GET /api/orders?page=1&size=10&userId=1&status=1
+```
 
 **响应示例**:
 ```json
@@ -290,44 +270,46 @@
     "records": [
       {
         "id": 1,
-        "orderNo": "ORD20250909000001",
+        "orderNo": "202603210001",
         "userId": 1,
-        "merchantId": 1,
-        "merchantName": "张记小炒",
-        "totalAmount": 68.50,
-        "deliveryFee": 5.00,
-        "discountAmount": 1.50,
-        "actualAmount": 68.50,
+        "merchantId": 2,
+        "merchantName": "美味餐厅",
+        "totalAmount": 80.00,
         "status": 1,
-        "paymentStatus": 0,
-        "deliveryAddress": "湖南省长沙市天心区五一广场123号",
-        "deliveryPhone": "13800138001",
-        "deliveryName": "张三",
-        "username": "张三",
-        "remark": "不要辣，放门口",
-        "createdAt": "2025-09-09T10:00:00",
-        "updatedAt": "2025-09-09T10:00:00"
+        "paymentStatus": 0
       }
     ],
-    "total": 1,
+    "total": 100,
     "page": 1,
-    "size": 10,
-    "pages": 1
+    "size": 10
   }
 }
 ```
 
-### 3.5 支付订单
+---
 
-**接口地址**: `PUT /api/orders/{id}/pay`  
-**接口描述**: 更新订单支付状态  
+### 1.5 支付订单
+
+**接口地址**: `PUT /api/orders/{orderNo}/pay`
+
+**接口描述**: 更新订单支付状态
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **请求参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
-| paymentMethod | String | 是 | 支付方式: ALIPAY-支付宝 WECHAT-微信 BALANCE-余额 |
+|--------|------|------|------|
+| paymentMethod | String | 是 | 支付方式 |
+
+**请求示例**:
+```
+PUT /api/orders/202603210001/pay?paymentMethod=alipay
+```
 
 **响应示例**:
 ```json
@@ -338,16 +320,19 @@
 }
 ```
 
-### 3.6 接单
+---
 
-**接口地址**: `PUT /api/orders/{id}/accept`  
-**接口描述**: 商家接单  
+### 1.6 接单
 
-**请求参数**:
+**接口地址**: `PUT /api/orders/{orderNo}/accept`
+
+**接口描述**: 商家接单
+
+**路径参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **响应示例**:
 ```json
@@ -358,17 +343,30 @@
 }
 ```
 
-### 3.7 拒绝订单
+---
 
-**接口地址**: `PUT /api/orders/{id}/reject`  
-**接口描述**: 商家拒绝订单  
+### 1.7 拒绝订单
+
+**接口地址**: `PUT /api/orders/{orderNo}/reject`
+
+**接口描述**: 商家拒绝订单
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **请求参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+|--------|------|------|------|
 | reason | String | 是 | 拒绝原因 |
+
+**请求示例**:
+```
+PUT /api/orders/202603210001/reject?reason=菜品已售完
+```
 
 **响应示例**:
 ```json
@@ -379,16 +377,19 @@
 }
 ```
 
-### 3.8 开始配送
+---
 
-**接口地址**: `PUT /api/orders/{id}/deliver`  
-**接口描述**: 订单开始配送  
+### 1.8 开始配送
 
-**请求参数**:
+**接口地址**: `PUT /api/orders/{orderNo}/deliver`
+
+**接口描述**: 订单开始配送
+
+**路径参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **响应示例**:
 ```json
@@ -399,16 +400,19 @@
 }
 ```
 
-### 3.9 完成订单
+---
 
-**接口地址**: `PUT /api/orders/{id}/complete`  
-**接口描述**: 订单完成  
+### 1.9 完成订单
 
-**请求参数**:
+**接口地址**: `PUT /api/orders/{orderNo}/complete`
+
+**接口描述**: 订单完成
+
+**路径参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **响应示例**:
 ```json
@@ -419,17 +423,30 @@
 }
 ```
 
-### 3.10 取消订单
+---
 
-**接口地址**: `PUT /api/orders/{id}/cancel`  
-**接口描述**: 取消订单  
+### 1.10 取消订单
+
+**接口地址**: `PUT /api/orders/{orderNo}/cancel`
+
+**接口描述**: 取消订单
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **请求参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
+|--------|------|------|------|
 | reason | String | 是 | 取消原因 |
+
+**请求示例**:
+```
+PUT /api/orders/202603210001/cancel?reason=不想买了
+```
 
 **响应示例**:
 ```json
@@ -440,17 +457,30 @@
 }
 ```
 
-### 3.11 更新订单状态
+---
 
-**接口地址**: `PUT /api/orders/{id}/status`  
-**接口描述**: 更新订单状态  
+### 1.11 更新订单状态
+
+**接口地址**: `PUT /api/orders/{orderNo}/status`
+
+**接口描述**: 更新订单状态
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
 
 **请求参数**:
 
 | 参数名 | 类型 | 必填 | 说明 |
-| :--- | :--- | :--- | :--- |
-| id | Long | 是 | 订单ID |
-| status | Integer | 是 | 订单状态: 1-待付款 2-待接单 3-已接单 4-配送中 5-已完成 6-已取消 |
+|--------|------|------|------|
+| status | Integer | 是 | 订单状态 |
+
+**请求示例**:
+```
+PUT /api/orders/202603210001/status?status=3
+```
 
 **响应示例**:
 ```json
@@ -461,38 +491,433 @@
 }
 ```
 
-## 4. 附加信息
+---
 
-### 4.1 订单状态说明
+## 二、支付宝支付接口
 
-| 状态码 | 状态名称 | 说明 |
-| :--- | :--- | :--- |
-| 1 | 待付款 | 订单已创建，等待用户支付 |
-| 2 | 待接单 | 用户已支付，等待商家接单 |
-| 3 | 已接单 | 商家已接单，准备制作 |
-| 4 | 配送中 | 商品已制作完成，正在配送 |
-| 5 | 已完成 | 订单已完成 |
-| 6 | 已取消 | 订单已取消 |
+### 2.1 发起支付
 
-### 4.2 支付状态说明
+**接口地址**: `POST /api/orders/alipay/pay/{orderNo}`
 
-| 状态码 | 状态名称 | 说明 |
-| :--- | :--- | :--- |
-| 0 | 未支付 | 订单尚未支付 |
-| 1 | 已支付 | 订单已支付 |
-| 2 | 已退款 | 订单已退款 |
+**接口描述**: 根据订单号生成支付宝支付页面，返回支付宝支付页面HTML表单
 
-### 4.3 错误码说明
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
+
+**响应**: 返回支付宝支付页面HTML表单，自动跳转到支付宝支付页面
+
+---
+
+### 2.2 支付宝异步通知
+
+**接口地址**: `POST /api/orders/alipay/notify`
+
+**接口描述**: 接收支付宝异步通知，处理支付结果（由支付宝服务器调用）
+
+**响应**: 返回 `success` 表示处理成功，`fail` 表示处理失败
+
+---
+
+### 2.3 支付宝同步返回
+
+**接口地址**: `GET /api/orders/alipay/return`
+
+**接口描述**: 处理支付宝同步返回，用户支付后跳转回商户页面
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "支付成功",
+  "data": null
+}
+```
+
+---
+
+### 2.4 查询支付状态
+
+**接口地址**: `GET /api/orders/alipay/status/{orderNo}`
+
+**接口描述**: 查询指定订单的支付状态
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": true
+}
+```
+
+---
+
+## 三、支付宝当面付接口
+
+### 3.1 当面付条码支付
+
+**接口地址**: `POST /api/orders/alipay/f2f/pay/{orderNo}`
+
+**接口描述**: 通过用户付款码完成当面付支付
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| orderNo | String | 是 | 订单号 |
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| authCode | String | 是 | 用户付款码 |
+
+**请求示例**:
+```
+POST /api/orders/alipay/f2f/pay/202603210001?authCode=28763443825664194
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "支付处理成功，请等待最终结果确认",
+  "data": null
+}
+```
+
+**响应码说明**:
+
+| 响应码 | 说明 |
+|--------|------|
+| 10000 | 支付成功 |
+| 10003 | 等待用户付款 |
+| 20000 | 支付处理异常 |
+| 40004 | 支付失败 |
+
+---
+
+## 四、订单统计接口
+
+### 4.1 获取订单总收入
+
+**接口地址**: `GET /stats/revenue`
+
+**接口描述**: 获取指定时间范围内的订单总收入
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+| startTime | DateTime | 是 | 开始时间 |
+| endTime | DateTime | 是 | 结束时间 |
+
+**请求示例**:
+```
+GET /stats/revenue?merchantId=2&startTime=2026-03-01T00:00:00&endTime=2026-03-21T23:59:59
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": 15000.00
+}
+```
+
+---
+
+### 4.2 获取订单数量
+
+**接口地址**: `GET /stats/count`
+
+**接口描述**: 获取指定时间范围内的订单数量
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+| startTime | DateTime | 是 | 开始时间 |
+| endTime | DateTime | 是 | 结束时间 |
+
+**请求示例**:
+```
+GET /stats/count?merchantId=2&startTime=2026-03-01T00:00:00&endTime=2026-03-21T23:59:59
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": 150
+}
+```
+
+---
+
+### 4.3 根据状态获取订单数量
+
+**接口地址**: `GET /stats/count-by-status`
+
+**接口描述**: 根据状态获取订单数量
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+| status | Integer | 是 | 订单状态 |
+
+**请求示例**:
+```
+GET /stats/count-by-status?merchantId=2&status=5
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": 120
+}
+```
+
+---
+
+### 4.4 获取热销菜品排行
+
+**接口地址**: `GET /stats/dish-ranking`
+
+**接口描述**: 获取热销菜品排行
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+| limit | Integer | 是 | 返回记录数 |
+
+**请求示例**:
+```
+GET /stats/dish-ranking?merchantId=2&limit=10
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": [
+    {
+      "dishId": 101,
+      "dishName": "宫保鸡丁",
+      "totalSales": 350
+    },
+    {
+      "dishId": 102,
+      "dishName": "鱼香肉丝",
+      "totalSales": 280
+    },
+    {
+      "dishId": 103,
+      "dishName": "麻婆豆腐",
+      "totalSales": 220
+    }
+  ]
+}
+```
+
+---
+
+### 4.5 获取近7日收入数据
+
+**接口地址**: `GET /stats/daily-revenue`
+
+**接口描述**: 获取近7日收入数据
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+
+**请求示例**:
+```
+GET /stats/daily-revenue?merchantId=2
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": [
+    {
+      "date": "2026-03-15",
+      "revenue": 1200.00
+    },
+    {
+      "date": "2026-03-16",
+      "revenue": 1500.00
+    },
+    {
+      "date": "2026-03-17",
+      "revenue": 1800.00
+    },
+    {
+      "date": "2026-03-18",
+      "revenue": 1350.00
+    },
+    {
+      "date": "2026-03-19",
+      "revenue": 2100.00
+    },
+    {
+      "date": "2026-03-20",
+      "revenue": 1900.00
+    },
+    {
+      "date": "2026-03-21",
+      "revenue": 1650.00
+    }
+  ]
+}
+```
+
+---
+
+### 4.6 获取近7日订单数据
+
+**接口地址**: `GET /stats/daily-orders`
+
+**接口描述**: 获取近7日订单数据
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| merchantId | Long | 是 | 商家ID |
+
+**请求示例**:
+```
+GET /stats/daily-orders?merchantId=2
+```
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": [
+    {
+      "date": "2026-03-15",
+      "count": 12
+    },
+    {
+      "date": "2026-03-16",
+      "count": 15
+    },
+    {
+      "date": "2026-03-17",
+      "count": 18
+    },
+    {
+      "date": "2026-03-18",
+      "count": 13
+    },
+    {
+      "date": "2026-03-19",
+      "count": 21
+    },
+    {
+      "date": "2026-03-20",
+      "count": 19
+    },
+    {
+      "date": "2026-03-21",
+      "count": 16
+    }
+  ]
+}
+```
+
+---
+
+## 五、数据模型
+
+### 5.1 Order 订单实体
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 订单ID |
+| orderNo | String | 订单号 |
+| userId | Long | 用户ID |
+| merchantId | Long | 商家ID |
+| merchantName | String | 商家名称 |
+| totalAmount | BigDecimal | 订单总金额 |
+| deliveryFee | BigDecimal | 配送费 |
+| discountAmount | BigDecimal | 优惠金额/包装费 |
+| actualAmount | BigDecimal | 实付金额 |
+| status | Integer | 订单状态 |
+| paymentStatus | Integer | 支付状态 |
+| paymentMethod | String | 支付方式 |
+| alipayTradeNo | String | 支付宝交易号 |
+| deliveryAddress | String | 配送地址 |
+| deliveryPhone | String | 收货电话 |
+| deliveryName | String | 收货人姓名 |
+| remark | String | 备注 |
+| estimatedDeliveryTime | DateTime | 预计送达时间 |
+| actualDeliveryTime | DateTime | 实际送达时间 |
+| cancelReason | String | 取消原因 |
+
+### 5.2 OrderItem 订单项实体
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 订单项ID |
+| orderId | String | 订单ID |
+| dishId | Long | 菜品ID |
+| dishName | String | 菜品名称 |
+| dishImage | String | 菜品图片 |
+| price | BigDecimal | 单价 |
+| quantity | Integer | 数量 |
+| subtotal | BigDecimal | 小计 |
+
+---
+
+## 六、错误码说明
 
 | 错误码 | 说明 |
-| :--- | :--- |
+|--------|------|
 | 200 | 操作成功 |
 | 500 | 操作失败 |
 
-### 4.4 注意事项
+---
 
-1. 所有接口请求都需要携带有效的JWT Token进行身份验证
-2. 时间格式统一使用ISO 8601标准格式，如：2025-09-09T10:00:00
-3. 金额单位为元，保留两位小数
-4. 订单创建时配送信息从前端传递，不再通过调用其他服务获取
-5. 订单状态变更需遵循业务流程，不能随意跳转状态
+## 七、订单状态流转图
+
+```
+待付款(1) ──支付成功──> 待接单(2) ──商家接单──> 已接单(3) ──开始配送──> 配送中(4) ──确认收货──> 已完成(5)
+    │                    │
+    │                    └──商家拒绝──> 已取消(6)
+    │
+    └──用户取消──> 已取消(6)
+```
+
+---
+
+**文档版本**: v1.0  
+**更新日期**: 2026-03-21

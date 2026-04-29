@@ -49,12 +49,13 @@ public class MerchantRegisterServiceImpl implements MerchantRegisterService {
                 ? registerDTO.getNickname() : registerDTO.getUsername());
             user.setRole(StatusConstants.ROLE_MERCHANT); // 设置为商家角色
             user.setStatus(StatusConstants.ENABLED); // 默认启用状态
-            
             userMapper.insert(user);
-            
+            Long userId = user.getId(); // 插入后获取自增ID
+
             // 2. 创建商家信息
             Merchant merchant = new Merchant();
-            merchant.setUserId(user.getId());
+            merchant.setId(userId);
+            merchant.setUserId(userId);
             merchant.setName(registerDTO.getMerchantName());
             merchant.setDescription(registerDTO.getMerchantDescription());
             merchant.setPhone(registerDTO.getMerchantPhone());

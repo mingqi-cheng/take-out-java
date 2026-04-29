@@ -77,4 +77,23 @@ public interface MerchantMapper extends BaseMapper<Merchant> {
      */
     @Select("SELECT * FROM merchants WHERE status = 1")
     List<Merchant> findActiveMerchants();
+
+
+    /**
+     * 统计总商家数
+     */
+    @Select("SELECT COUNT(*) FROM merchants")
+    long countAllMerchants();
+
+    /**
+     * 统计指定状态的商家数
+     */
+    @Select("SELECT COUNT(*) FROM merchants WHERE status = #{status}")
+    long countMerchantsByStatus(@Param("status") Integer status);
+
+    /**
+     * 查询热门商家TOP5（按销量排序）
+     */
+    @Select("SELECT * FROM merchants WHERE status = 1 ORDER BY sales_volume DESC LIMIT 5")
+    List<Merchant> findTopMerchants();
 }

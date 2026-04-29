@@ -2,6 +2,7 @@ package com.cmq.service.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.cmq.constants.StatusConstants;
 import com.cmq.dto.MerchantDTO;
 import com.cmq.dto.MerchantQueryDTO;
 import com.cmq.entity.Merchant;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商家服务实现类
@@ -134,5 +136,28 @@ public class MerchantServiceImpl implements MerchantService {
             throw new BusinessException("商家不存在");
         }
         merchantMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<String, Object> getMerchantStatistics() {
+        java.util.Map<String, Object> stats = new java.util.HashMap<>();
+
+        // 总商家数
+        long totalMerchants = merchantMapper.countAllMerchants();
+        stats.put("totalMerchants", totalMerchants);
+
+        // 营业中商家数（状态为1）
+        long activeMerchants = merchantMapper.countMerchantsByStatus(StatusConstants.ENABLED);
+        stats.put("activeMerchants", activeMerchants);
+
+        // 停业商家数（状态为0）
+        long inactiveMerchants = merchantMapper.countMerchantsByStatus(StatusConstants.DISABLED);
+        stats.put("inactiveMerchants", inactiveMerchants);
+
+        // 热门商家TOP5
+        List<Merchant> topMerchants = merchantMapper.findTopMerchants();
+        stats.put("topMerchants", topMerchants);
+
+        return stats;
     }
 }

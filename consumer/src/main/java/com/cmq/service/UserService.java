@@ -7,6 +7,9 @@ import com.cmq.dto.UserRegisterDTO;
 import com.cmq.dto.UserUpdateDTO;
 import com.cmq.entity.User;
 import com.cmq.vo.PageResult;
+import com.cmq.vo.R;
+
+import java.util.Map;
 
 /**
  * 用户服务接口
@@ -60,4 +63,14 @@ public interface UserService {
      * 检查邮箱是否存在
      */
     boolean existsByEmail(String email);
+    
+    /**
+     * 分页查询用户列表（admin专用）
+     */
+    R<PageResult<User>> getUsers(String username, String phone, Integer status, Integer pageNum, Integer pageSize);
+    
+    /**
+     * 获取用户统计数据（admin专用）
+     */
+    R<Map<String, Object>> getUserStatistics();
 }

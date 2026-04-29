@@ -86,10 +86,7 @@ public class Merchant extends com.cmq.entity.BaseEntity {
      */
     private Integer status = StatusConstants.ENABLED;
     
-    /**
-     * 关联用户ID
-     */
-    private Long userId;
+
     /**
      * 销量
      */
